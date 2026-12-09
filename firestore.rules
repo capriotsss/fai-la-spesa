@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isFamilyMember(familyId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && userDoc().familyId == familyId;
+    }
+
+    match /users/{uid} {
+      allow read, create: if isSignedIn() && request.auth.uid == uid;
+      allow update: if isSignedIn() && request.auth.uid == uid
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["familyId"])
+            || request.resource.data.familyId is string);
+    }
+
+    match /families/{familyId} {
+      allow read, create: if isSignedIn();
+      allow update: if isFamilyMember(familyId);
+
+      match /items/{itemId} {
+        allow read, write: if isFamilyMember(familyId);
+      }
+    }
+
+    match /personalLists/{uid}/items/{itemId} {
+      allow read, write: if isSignedIn() && request.auth.uid == uid;
+    }
+  }
+}
