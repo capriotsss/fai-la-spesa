@@ -886,12 +886,19 @@ export function renderHeader(scope, profile, family) {
   const famLabel = family ? "Famiglia attiva" : "Nessuna famiglia collegata";
   el("member-badge").textContent = `${profile.displayName} · ${famLabel}`;
 
-  const seg = document.querySelector(".segmented");
-  seg.dataset.active = isFamily ? "family" : "personal";
-  el("tab-family").classList.toggle("active", isFamily);
-  el("tab-family").setAttribute("aria-selected", String(isFamily));
-  el("tab-personal").classList.toggle("active", !isFamily);
-  el("tab-personal").setAttribute("aria-selected", String(!isFamily));
+  document.querySelectorAll(".segmented").forEach((seg) => {
+    seg.dataset.active = isFamily ? "family" : "personal";
+  });
+
+  document.querySelectorAll('.seg-btn[data-list="family"]').forEach((btn) => {
+    btn.classList.toggle("active", isFamily);
+    btn.setAttribute("aria-selected", String(isFamily));
+  });
+
+  document.querySelectorAll('.seg-btn[data-list="personal"]').forEach((btn) => {
+    btn.classList.toggle("active", !isFamily);
+    btn.setAttribute("aria-selected", String(!isFamily));
+  });
 
   const needsFamily = isFamily && !family;
   el("join-family-card").classList.toggle("hidden", !needsFamily);

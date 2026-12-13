@@ -326,7 +326,7 @@ a,
 .small-reset { margin: 0.15rem 0 0; font-size: 0.82rem; }
 .text-center { text-align: center; }
 
-/* ---------- 4. Topbar traslucida & Segmented Control ---------- */
+/* ---------- 4. Topbar & Segmented Control ---------- */
 .topbar {
   position: sticky;
   top: 0;
@@ -348,9 +348,6 @@ a,
   }
 }
 
-/* Smartphone (< 768px):
-   Riga 1: [Icona + Titolo/Sottotitolo]  [Pulsante Profilo allo stesso livello]
-   Riga 2: [Segmented Control Famiglia | Personale a tutta larghezza] */
 .topbar-inner {
   max-width: 78rem;
   margin-inline: auto;
@@ -371,6 +368,12 @@ a,
 
 .topbar-brand-text {
   min-width: 0;
+}
+
+.topbar-title-row {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
 }
 
 .topbar-profile-btn {
@@ -509,6 +512,7 @@ a,
 .wrap { flex-wrap: wrap; }
 .spread { justify-content: space-between; }
 .align-center { align-items: center; }
+.gap-xs { gap: 0.45rem; }
 .gap-sm { gap: var(--space-2); }
 .flex-1 { flex: 1; min-width: 10rem; }
 .full-width { width: 100%; }
@@ -664,9 +668,30 @@ input:focus {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface-2);
-  padding-inline: 0.45rem;
+  padding-inline: 0.35rem;
   font-size: 0.88rem;
   font-weight: 640;
+  justify-content: center;
+  position: relative;
+}
+
+.measure-unit-picker .picker-trigger-main {
+  justify-content: center;
+  text-align: center;
+  padding-right: 0.85rem;
+}
+
+.measure-unit-picker .picker-label {
+  text-align: center;
+  width: 100%;
+}
+
+.measure-unit-picker .picker-chevron {
+  position: absolute;
+  right: 0.35rem;
+  width: 13px;
+  height: 13px;
+  pointer-events: none;
 }
 
 /* ---------- 8. Pulsante Selettore Apple HIG & Menu a Discesa ---------- */
@@ -779,15 +804,25 @@ input:focus {
 }
 
 .apple-menu.apple-menu--compact .apple-menu-item {
-  padding: 0 8px;
+  padding: 0 0.5rem;
   gap: 4px;
   border-radius: 8px;
   font-size: 0.88rem;
+  justify-content: center;
+  text-align: center;
+  position: relative;
+}
+
+.apple-menu.apple-menu--compact .apple-menu-item-main {
+  justify-content: center;
+  text-align: center;
 }
 
 .apple-menu.apple-menu--compact .apple-menu-check {
   width: 14px;
   height: 14px;
+  position: absolute;
+  right: 6px;
 }
 
 @keyframes menu-in {
@@ -1863,7 +1898,7 @@ input:focus {
   border: 0;
 }
 
-/* ===== Fix Nitidezza Topbar PWA & Posizionamento Barra Inferiore iOS ===== */
+/* ===== Topbar & Floating Glassmorphic Segmented Navigation Bar (Mobile) ===== */
 .topbar {
   background: var(--surface, #ffffff) !important;
   backdrop-filter: none !important;
@@ -1897,49 +1932,199 @@ input:focus {
 .scope-inline-icon {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-left: 0.1rem;
   color: var(--accent, #1b7f53);
 }
 
 .scope-inline-icon svg {
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 17px;
 }
 
-@media (max-width: 639px) {
-  .mobile-add-bar {
-    position: fixed !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    z-index: 40;
+/* Su smartphone (< 768px): tutta la navigazione passa nella Floating Glassmorphic Bar in basso */
+@media (max-width: 767px) {
+  .desktop-only-nav {
+    display: none !important;
+  }
+
+  .topbar-inner {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "brand";
+    row-gap: 0;
+  }
+
+  .mobile-bottom-dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 38;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
-    background: var(--surface, #ffffff) !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    border-top: 1px solid var(--border, rgba(0, 0, 0, 0.08));
-    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.05);
+    gap: 10px;
+    padding: 8px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    pointer-events: none;
+  }
+
+  /* Pulsante azione "Aggiungi prodotto" separato sopra la nav bar */
+  .mobile-add-bar {
+    position: static !important;
+    width: 100%;
+    max-width: 28rem;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    pointer-events: auto;
   }
 
   .mobile-add-trigger {
     width: 100%;
-    min-height: 48px;
+    min-height: 46px;
     margin: 0 !important;
-    border-radius: 14px;
-    box-shadow: 0 4px 12px rgba(27, 127, 83, 0.25);
+    border-radius: 999px;
+    box-shadow: 0 8px 22px -6px var(--accent-ring), 0 2px 6px rgba(0, 0, 0, 0.12);
+  }
+
+  /* Floating Glassmorphic Segmented Navigation Bar */
+  .floating-glass-nav {
+    pointer-events: auto;
+    width: 100%;
+    max-width: 28rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(26px) saturate(190%);
+    -webkit-backdrop-filter: blur(26px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    box-shadow:
+      0 14px 34px -8px rgba(16, 21, 18, 0.24),
+      0 2px 8px rgba(16, 21, 18, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  }
+
+  .floating-segmented {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgba(16, 21, 18, 0.06);
+  }
+
+  .floating-segmented .seg-thumb {
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc(50% - 3px);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 3px 10px rgba(16, 21, 18, 0.14), 0 1px 2px rgba(16, 21, 18, 0.08);
+  }
+
+  .floating-segmented .seg-btn {
+    min-height: 40px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 0.88rem;
+    font-weight: 640;
+    padding-inline: 10px;
+  }
+
+  .floating-segmented .seg-btn.active {
+    color: var(--accent);
+  }
+
+  .floating-nav-profile-btn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 999px;
+    border: 1px solid rgba(16, 21, 18, 0.08);
+    background: rgba(255, 255, 255, 0.78);
+    color: var(--text);
+    display: inline-grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 90ms var(--ease-press), background-color 160ms var(--ease-spring), color 160ms var(--ease-spring);
+  }
+
+  .floating-nav-profile-btn:active {
+    transform: scale(0.92);
+    background: var(--accent-soft-bg);
+    color: var(--accent);
   }
 
   #main-content {
-    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: calc(146px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+/* Su tablet (>= 640px e < 768px) nascondi il pulsante "Aggiungi prodotto" mobile perché c'è il composer inline */
+@media (min-width: 640px) and (max-width: 767px) {
+  .mobile-add-bar {
+    display: none !important;
+  }
+
+  #main-content {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+/* Su desktop / tablet grandi (>= 768px) nascondi il dock flottante mobile */
+@media (min-width: 768px) {
+  .mobile-bottom-dock {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) and (max-width: 767px) {
+  .floating-glass-nav {
+    background: var(--surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
 }
 
 @media (prefers-color-scheme: dark) {
-  .topbar,
-  .mobile-add-bar {
+  .topbar {
     background: var(--surface, #141917) !important;
     border-color: rgba(255, 255, 255, 0.1);
+  }
+
+  @media (max-width: 767px) {
+    .floating-glass-nav {
+      background: rgba(24, 31, 27, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        0 16px 38px -8px rgba(0, 0, 0, 0.72),
+        0 2px 10px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .floating-segmented {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .floating-segmented .seg-thumb {
+      background: rgba(42, 53, 47, 0.96);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    .floating-nav-profile-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.12);
+      color: var(--text);
+    }
   }
 }

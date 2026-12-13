@@ -178,7 +178,7 @@
             </svg>
           </span>
           <div class="topbar-brand-text">
-            <div class="row gap-xs align-center">
+            <div class="row gap-xs align-center topbar-title-row">
               <h1 id="active-list-title" class="topbar-title">Lista Famiglia</h1>
               <span id="scope-dot" class="scope-inline-icon" aria-hidden="true"></span>
             </div>
@@ -186,7 +186,8 @@
           </div>
         </div>
 
-        <nav class="segmented topbar-segmented" role="tablist" aria-label="Tipo di lista" data-active="family">
+        <!-- Navigazione Desktop / Tablet (>= 768px) -->
+        <nav class="segmented topbar-segmented desktop-only-nav" role="tablist" aria-label="Tipo di lista" data-active="family">
           <span id="seg-thumb" class="seg-thumb" aria-hidden="true"></span>
           <button id="tab-family" type="button" role="tab" aria-selected="true" data-list="family" class="seg-btn active">
             Famiglia
@@ -196,7 +197,7 @@
           </button>
         </nav>
 
-        <button id="open-profile-btn" type="button" class="icon-btn icon-btn-surface topbar-profile-btn" aria-label="Apri profilo e famiglia">
+        <button id="open-profile-btn" type="button" class="icon-btn icon-btn-surface topbar-profile-btn desktop-only-nav" aria-label="Apri profilo e famiglia">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="8" r="4" />
             <path d="M20 21a8 8 0 0 0-16 0" />
@@ -345,14 +346,45 @@
       </main>
     </div>
 
-    <!-- Pulsante fisso inferiore solo su smartphone (< 640px) -->
-    <div id="mobile-add-bar" class="mobile-add-bar">
-      <button id="mobile-open-add-btn" type="button" class="btn btn-primary mobile-add-trigger">
-        <svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
-          <path d="M12 5v14M5 12h14" />
-        </svg>
-        <span>Aggiungi prodotto</span>
-      </button>
+    <!-- Dock Inferiore Mobile: Azione Aggiungi + Floating Glassmorphic Segmented Navigation Bar -->
+    <div id="mobile-bottom-dock" class="mobile-bottom-dock">
+      <div id="mobile-add-bar" class="mobile-add-bar">
+        <button id="mobile-open-add-btn" type="button" class="btn btn-primary mobile-add-trigger">
+          <svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span>Aggiungi prodotto</span>
+        </button>
+      </div>
+
+      <nav class="floating-glass-nav" aria-label="Navigazione principale">
+        <div class="segmented floating-segmented" role="tablist" aria-label="Tipo di lista" data-active="family">
+          <span class="seg-thumb" aria-hidden="true"></span>
+          <button id="mobile-tab-family" type="button" role="tab" aria-selected="true" data-list="family" class="seg-btn active">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            <span>Famiglia</span>
+          </button>
+          <button id="mobile-tab-personal" type="button" role="tab" aria-selected="false" data-list="personal" class="seg-btn">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="8" r="4"/>
+              <path d="M20 21a8 8 0 0 0-16 0"/>
+            </svg>
+            <span>Personale</span>
+          </button>
+        </div>
+
+        <button id="mobile-open-profile-btn" type="button" class="floating-nav-profile-btn" aria-label="Apri profilo e famiglia">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M20 21a8 8 0 0 0-16 0" />
+          </svg>
+        </button>
+      </nav>
     </div>
 
     <!-- ===== Pannello Profilo ===== -->

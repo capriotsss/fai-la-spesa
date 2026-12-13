@@ -640,11 +640,14 @@ function bindEvents() {
     }
   });
 
-  document.getElementById("open-profile-btn").addEventListener("click", () => {
+  const openProfileSheet = () => {
     deleteAccountHoldCtrl?.reset();
     refreshNotificationsUI();
     setSheetState("profile-sheet", true);
-  });
+  };
+
+  document.getElementById("open-profile-btn").addEventListener("click", openProfileSheet);
+  document.getElementById("mobile-open-profile-btn")?.addEventListener("click", openProfileSheet);
 
   document.getElementById("toggle-notifications-btn")?.addEventListener("click", async () => {
     if (!isNotificationSupported()) return;
