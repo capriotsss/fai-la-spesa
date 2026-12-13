@@ -1,6 +1,7 @@
 import {
   watchAuth,
   loginWithGoogle,
+  completeGoogleRedirect,
   loginEmail,
   registerEmail,
   resetPassword,
@@ -25,6 +26,9 @@ import {
   showBanner,
   setAuthVisible,
   setSheetOpen,
+  trapSheetFocus,
+  initCategorySelectors,
+  renderCategoryFilter,
   renderHeader,
   renderLists
 } from "./ui.js";
@@ -35,28 +39,42 @@ let state = {
   profile: null,
   family: null,
   scope: "family",
+  categoryFilter: "all",
   items: [],
+  pendingName: "",
   unsubscribe: null
 };
+
+function paintLists() {
+  renderLists(state.items, state.scope, state.categoryFilter, {
+    onToggle: (item) =>
+      toggleListItem(state.scope, state.user.uid, state.family?.id, item.id, !item.checked)
+        .catch((e) => showBanner(e.message)),
+    onDelete: (item) =>
+      deleteListItem(state.scope, state.user.uid, state.family?.id, item.id)
+        .catch((e) => showBanner(e.message))
+  });
+}
+
+function setCategoryFilter(nextFilter) {
+  state.categoryFilter = nextFilter;
+  renderCategoryFilter(state.categoryFilter, setCategoryFilter);
+  paintLists();
+}
 
 function resubscribe() {
   state.unsubscribe?.();
   if (!state.user || !state.profile) return;
   renderHeader(state.scope, state.profile, state.family);
+  renderCategoryFilter(state.categoryFilter, setCategoryFilter);
+
   state.unsubscribe = subscribeItems(
     state.scope,
     state.user.uid,
     state.family?.id || null,
     (items) => {
       state.items = items;
-      renderLists(state.items, state.scope, {
-        onToggle: (item) =>
-          toggleListItem(state.scope, state.user.uid, state.family?.id, item.id, !item.checked)
-            .catch((e) => showBanner(e.message)),
-        onDelete: (item) =>
-          deleteListItem(state.scope, state.user.uid, state.family?.id, item.id)
-            .catch((e) => showBanner(e.message))
-      });
+      paintLists();
     },
     () => showBanner("Errore di sincronizzazione.")
   );
@@ -69,20 +87,29 @@ async function syncSession(user) {
     state.user = null;
     state.profile = null;
     state.family = null;
+    setSheetOpen(false);
     setAuthVisible(true);
     return;
   }
-  state.user = user;
-  state.profile = await ensureUserProfile(user);
-  state.family = await getFamily(state.profile.familyId);
-  setAuthVisible(false);
-  resubscribe();
+  try {
+    state.user = user;
+    state.profile = await ensureUserProfile(user, state.pendingName);
+    state.pendingName = "";
+    state.family = await getFamily(state.profile.familyId);
+    setAuthVisible(false);
+    resubscribe();
+  } catch (err) {
+    showBanner(err.message || "Errore durante il caricamento del profilo.");
+  }
 }
 
 function bindEvents() {
-  document.getElementById("google-login-btn").addEventListener("click", () =>
-    loginWithGoogle().catch((e) => showBanner(e.message))
-  );
+  initCategorySelectors();
+
+  document.getElementById("google-login-btn").addEventListener("click", () => {
+    state.pendingName = document.getElementById("signup-name-input").value;
+    loginWithGoogle().catch((e) => showBanner(e.message));
+  });
 
   document.getElementById("email-auth-form").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -92,9 +119,11 @@ function bindEvents() {
   });
 
   document.getElementById("email-signup-btn").addEventListener("click", () => {
+    const nameVal = document.getElementById("signup-name-input").value;
     const email = document.getElementById("email-input").value;
     const pass = document.getElementById("password-input").value;
     if (!email || pass.length < 6) return showBanner("Inserisci email e password (min. 6 caratteri).");
+    state.pendingName = nameVal;
     registerEmail(email, pass).catch((err) => showBanner(err.message));
   });
 
@@ -108,7 +137,7 @@ function bindEvents() {
 
   document.querySelectorAll(".seg-btn").forEach((btn) =>
     btn.addEventListener("click", () => {
-      state.scope = btn.dataset.list;
+      state.scope = btn.dataset.list || "family";
       resubscribe();
     })
   );
@@ -117,13 +146,20 @@ function bindEvents() {
     e.preventDefault();
     const nameEl = document.getElementById("item-name-input");
     const qtyEl = document.getElementById("item-qty-input");
+    const catEl = document.getElementById("item-category-select");
+    const subEl = document.getElementById("item-subcategory-select");
     try {
       await addListItem(
         state.scope,
         state.user.uid,
         state.family?.id,
         state.profile.displayName,
-        { name: nameEl.value, quantity: qtyEl.value }
+        {
+          name: nameEl.value,
+          quantity: qtyEl.value,
+          category: catEl.value,
+          subcategory: subEl.value
+        }
       );
       nameEl.value = "";
       qtyEl.value = "";
@@ -155,6 +191,9 @@ function bindEvents() {
   });
 
   document.getElementById("create-family-btn").addEventListener("click", async () => {
+    if (state.profile?.familyId) {
+      return showBanner("Sei già in una famiglia.");
+    }
     try {
       const created = await createFamilyGroup(state.user.uid, state.profile.displayName);
       state.profile.familyId = created.id;
@@ -168,13 +207,22 @@ function bindEvents() {
 
   document.getElementById("open-profile-btn").addEventListener("click", () => setSheetOpen(true));
   document.getElementById("close-profile-btn").addEventListener("click", () => setSheetOpen(false));
+  document.getElementById("profile-backdrop").addEventListener("click", () => setSheetOpen(false));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") setSheetOpen(false);
+    trapSheetFocus(e);
+  });
 
   document.getElementById("save-name-btn").addEventListener("click", async () => {
     const val = document.getElementById("display-name-input").value;
-    await updateDisplayName(state.user.uid, val);
-    state.profile.displayName = val.trim() || state.profile.displayName;
-    renderHeader(state.scope, state.profile, state.family);
-    showBanner("Nome salvato.");
+    try {
+      await updateDisplayName(state.user.uid, val);
+      state.profile.displayName = val.trim() || state.profile.displayName;
+      renderHeader(state.scope, state.profile, state.family);
+      showBanner("Nome salvato.");
+    } catch (err) {
+      showBanner(err.message);
+    }
   });
 
   document.getElementById("copy-code-btn").addEventListener("click", () => {
@@ -186,10 +234,14 @@ function bindEvents() {
 
   document.getElementById("regenerate-code-btn").addEventListener("click", async () => {
     if (!state.family?.id) return;
-    const nextCode = await regenerateInviteCode(state.family.id);
-    state.family.inviteCode = nextCode;
-    renderHeader(state.scope, state.profile, state.family);
-    showBanner(`Nuovo codice: ${nextCode}`);
+    try {
+      const nextCode = await regenerateInviteCode(state.family.id);
+      state.family.inviteCode = nextCode;
+      renderHeader(state.scope, state.profile, state.family);
+      showBanner(`Nuovo codice: ${nextCode}`);
+    } catch (err) {
+      showBanner(err.message);
+    }
   });
 
   document.getElementById("sign-out-btn").addEventListener("click", () => {
@@ -203,4 +255,5 @@ if ("serviceWorker" in navigator) {
 }
 
 bindEvents();
+completeGoogleRedirect().catch((err) => showBanner(err.message));
 watchAuth(syncSession);

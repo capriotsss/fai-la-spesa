@@ -37,7 +37,13 @@ export function subscribeItems(scope, uid, familyId, onData, onError) {
   );
 }
 
-export async function addListItem(scope, uid, familyId, authorName, { name, quantity, note }) {
+export async function addListItem(
+  scope,
+  uid,
+  familyId,
+  authorName,
+  { name, quantity, category, subcategory }
+) {
   const colRef = itemsCollectionRef(scope, uid, familyId);
   const cleanName = name.trim();
   if (!colRef || !cleanName) return;
@@ -45,7 +51,8 @@ export async function addListItem(scope, uid, familyId, authorName, { name, quan
   await addDoc(colRef, {
     name: cleanName,
     quantity: (quantity || "").trim(),
-    note: (note || "").trim(),
+    category: category || "pantry",
+    subcategory: subcategory || "",
     checked: false,
     addedBy: authorName || "Membro",
     createdAt: serverTimestamp(),

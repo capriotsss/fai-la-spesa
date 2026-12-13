@@ -1,5 +1,17 @@
-const CACHE_NAME = "spesa-famiglia-v1";
-const STATIC_ASSETS = ["./", "./index.html", "./css/styles.css", "./manifest.webmanifest"];
+const CACHE_NAME = "spesa-famiglia-v2";
+const STATIC_ASSETS = [
+  "./",
+  "./index.html",
+  "./css/styles.css",
+  "./manifest.webmanifest",
+  "./js/app.js",
+  "./js/auth.js",
+  "./js/family.js",
+  "./js/lists.js",
+  "./js/ui.js",
+  "./js/categories.js",
+  "./js/firebase-config.js"
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -23,6 +35,12 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    fetch(event.request)
+      .then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+        return res;
+      })
+      .catch(() => caches.match(event.request))
   );
 });

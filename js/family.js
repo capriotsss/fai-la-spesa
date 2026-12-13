@@ -7,17 +7,35 @@ import {
   updateDoc,
   query,
   where,
+  limit,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { db } from "./auth.js";
 
-function generateCode() {
-  const num = Math.floor(1000 + Math.random() * 9000);
-  return `CASA-${num}`;
+const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function randomCodeString(length = 8) {
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  let out = "";
+  for (let i = 0; i < length; i++) {
+    out += CODE_CHARS[bytes[i] % CODE_CHARS.length];
+  }
+  return `CASA-${out}`;
+}
+
+async function generateUniqueCode() {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const candidate = randomCodeString(8);
+    const q = query(collection(db, "families"), where("inviteCode", "==", candidate), limit(1));
+    const snap = await getDocs(q);
+    if (snap.empty) return candidate;
+  }
+  throw new Error("Impossibile generare un codice invito univoco. Riprova.");
 }
 
 export async function createFamilyGroup(uid, ownerName) {
-  const inviteCode = generateCode();
+  const inviteCode = await generateUniqueCode();
   const familyRef = doc(collection(db, "families"));
   await setDoc(familyRef, {
     name: "Famiglia",
@@ -37,7 +55,7 @@ export async function joinFamilyByCode(uid, rawCode) {
   const code = rawCode.trim().toUpperCase();
   if (!code) throw new Error("Inserisci un codice invito.");
 
-  const q = query(collection(db, "families"), where("inviteCode", "==", code));
+  const q = query(collection(db, "families"), where("inviteCode", "==", code), limit(1));
   const snap = await getDocs(q);
   if (snap.empty) throw new Error("Codice invito non valido o scaduto.");
 
@@ -58,7 +76,7 @@ export async function getFamily(familyId) {
 }
 
 export async function regenerateInviteCode(familyId) {
-  const inviteCode = generateCode();
+  const inviteCode = await generateUniqueCode();
   await updateDoc(doc(db, "families", familyId), { inviteCode });
   return inviteCode;
 }
