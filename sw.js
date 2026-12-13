@@ -1,9 +1,10 @@
-const CACHE_NAME = "fai-la-spesa-v1";
+const CACHE_NAME = "fai-la-spesa-v2";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
   "./css/styles.css",
   "./manifest.webmanifest",
+  "./icons/app-icon.svg",
   "./js/app.js",
   "./js/auth.js",
   "./js/family.js",

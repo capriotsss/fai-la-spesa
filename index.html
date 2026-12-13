@@ -3,14 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f4f3" />
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0d0b" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121614" />
   <meta name="color-scheme" content="light dark" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Fai la spesa!" />
   <meta name="description" content="Lista della spesa condivisa in tempo reale per la famiglia." />
   <title>Fai la spesa!</title>
+
+  <!-- Icona vettoriale & Apple Touch Icon per Schermata Home -->
+  <link rel="icon" type="image/svg+xml" href="./icons/app-icon.svg" />
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
@@ -22,11 +27,19 @@
     <!-- Vista 1: Accesso -->
     <section id="auth-login-view" class="card auth-card" aria-labelledby="auth-title">
       <header class="brand-row">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="9" cy="20" r="1.5" />
-            <circle cx="17" cy="20" r="1.5" />
-            <path d="M5 6h2l2.2 10h8.6l2-7H8.4" />
+        <span class="app-logo-badge" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="44" height="44" fill="none">
+            <defs>
+              <linearGradient id="appIconGradLogin" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#229965" />
+                <stop offset="100%" stop-color="#146340" />
+              </linearGradient>
+            </defs>
+            <rect width="64" height="64" rx="16" fill="url(#appIconGradLogin)" />
+            <path d="M15 19h5.5l4.8 21.5a2.5 2.5 0 0 0 2.44 1.95h17.4a2.5 2.5 0 0 0 2.41-1.85L51 26H22.5" stroke="#ffffff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="28" cy="49.5" r="3.2" fill="#ffffff" />
+            <circle cx="44" cy="49.5" r="3.2" fill="#ffffff" />
+            <path d="M32 33.5l3.2 3.2L41.5 30" stroke="#a7f3d0" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </span>
         <div>
@@ -44,14 +57,14 @@
 
       <div class="divider"><span>oppure con email</span></div>
 
-      <form id="email-auth-form" class="stack">
-        <label class="field">
+      <form id="email-auth-form" class="stack" action="./" method="post" autocomplete="on">
+        <label class="field" for="email-input">
           <span>Email</span>
-          <input id="email-input" type="email" autocomplete="email" inputmode="email" enterkeyhint="next" required />
+          <input id="email-input" name="username" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" enterkeyhint="next" required />
         </label>
-        <label class="field">
+        <label class="field" for="password-input">
           <span>Password</span>
-          <input id="password-input" type="password" autocomplete="current-password" minlength="6" enterkeyhint="go" required />
+          <input id="password-input" name="password" type="password" autocomplete="current-password" minlength="6" enterkeyhint="go" required />
         </label>
         <div class="row spread align-center">
           <button id="open-reset-view-btn" type="button" class="link-btn">Password dimenticata?</button>
@@ -77,10 +90,13 @@
       </div>
 
       <header class="brand-row">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="8" r="4" />
-            <path d="M20 21a8 8 0 0 0-16 0" />
+        <span class="app-logo-badge" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="44" height="44" fill="none">
+            <rect width="64" height="64" rx="16" fill="#1b7f53" />
+            <path d="M15 19h5.5l4.8 21.5a2.5 2.5 0 0 0 2.44 1.95h17.4a2.5 2.5 0 0 0 2.41-1.85L51 26H22.5" stroke="#ffffff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="28" cy="49.5" r="3.2" fill="#ffffff" />
+            <circle cx="44" cy="49.5" r="3.2" fill="#ffffff" />
+            <path d="M32 33.5l3.2 3.2L41.5 30" stroke="#a7f3d0" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </span>
         <div>
@@ -89,10 +105,10 @@
         </div>
       </header>
 
-      <form id="email-signup-form" class="stack">
-        <label class="field">
+      <form id="email-signup-form" class="stack" action="./" method="post" autocomplete="on">
+        <label class="field" for="signup-name-input">
           <span>Nome utente <span class="muted">(mostrato sulla lista)</span></span>
-          <input id="signup-name-input" type="text" list="family-name-suggestions" autocomplete="name" placeholder="Es. Antonio, Axel, Immacolata, Simone" enterkeyhint="next" required />
+          <input id="signup-name-input" name="displayName" type="text" list="family-name-suggestions" autocomplete="nickname" placeholder="Es. Antonio, Axel, Immacolata, Simone" enterkeyhint="next" required />
           <datalist id="family-name-suggestions">
             <option value="Antonio"></option>
             <option value="Axel"></option>
@@ -100,13 +116,13 @@
             <option value="Simone"></option>
           </datalist>
         </label>
-        <label class="field">
+        <label class="field" for="signup-email-input">
           <span>Email</span>
-          <input id="signup-email-input" type="email" autocomplete="email" inputmode="email" enterkeyhint="next" required />
+          <input id="signup-email-input" name="username" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" enterkeyhint="next" required />
         </label>
-        <label class="field">
+        <label class="field" for="signup-password-input">
           <span>Password <span class="muted">(minimo 6 caratteri)</span></span>
-          <input id="signup-password-input" type="password" autocomplete="new-password" minlength="6" enterkeyhint="go" required />
+          <input id="signup-password-input" name="new-password" type="password" autocomplete="new-password" minlength="6" enterkeyhint="go" required />
         </label>
         <button id="email-signup-submit-btn" type="submit" class="btn btn-primary full-width">Crea account</button>
       </form>
@@ -124,10 +140,11 @@
       </div>
 
       <header class="brand-row">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="11" width="18" height="11" rx="2" />
-            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        <span class="app-logo-badge" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="44" height="44" fill="none">
+            <rect width="64" height="64" rx="16" fill="#1b7f53" />
+            <rect x="20" y="29" width="24" height="18" rx="4" stroke="#ffffff" stroke-width="3.6" />
+            <path d="M25 29v-5a7 7 0 0 1 14 0v5" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" />
           </svg>
         </span>
         <div>
@@ -136,10 +153,10 @@
         </div>
       </header>
 
-      <form id="password-reset-form" class="stack">
-        <label class="field">
+      <form id="password-reset-form" class="stack" action="./" method="post" autocomplete="on">
+        <label class="field" for="reset-email-input">
           <span>Email</span>
-          <input id="reset-email-input" type="email" autocomplete="email" inputmode="email" enterkeyhint="go" required />
+          <input id="reset-email-input" name="email" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" enterkeyhint="go" required />
         </label>
         <button id="reset-password-submit-btn" type="submit" class="btn btn-primary full-width">Invia link di ripristino</button>
       </form>
@@ -151,9 +168,20 @@
     <header class="topbar">
       <div class="topbar-inner">
         <div class="row gap-sm align-center topbar-brand">
-          <span id="scope-dot" class="scope-badge" aria-hidden="true"></span>
+          <span class="app-mini-icon" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="36" height="36" fill="none">
+              <rect width="64" height="64" rx="16" fill="#1b7f53" />
+              <path d="M15 19h5.5l4.8 21.5a2.5 2.5 0 0 0 2.44 1.95h17.4a2.5 2.5 0 0 0 2.41-1.85L51 26H22.5" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="28" cy="49.5" r="3.3" fill="#ffffff" />
+              <circle cx="44" cy="49.5" r="3.3" fill="#ffffff" />
+              <path d="M32 33.5l3.2 3.2L41.5 30" stroke="#a7f3d0" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
           <div class="topbar-brand-text">
-            <h1 id="active-list-title" class="topbar-title">Lista Famiglia</h1>
+            <div class="row gap-xs align-center">
+              <h1 id="active-list-title" class="topbar-title">Lista Famiglia</h1>
+              <span id="scope-dot" class="scope-inline-icon" aria-hidden="true"></span>
+            </div>
             <p id="member-badge" class="topbar-subtitle"></p>
           </div>
         </div>

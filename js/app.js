@@ -32,6 +32,7 @@ import {
 } from "./taxonomy.js";
 import {
   showBanner,
+  ensureAppleTouchIcon,
   setAuthMode,
   setAuthVisible,
   setSheetState,
@@ -415,6 +416,7 @@ async function syncSession(user) {
 }
 
 function bindEvents() {
+  ensureAppleTouchIcon();
   initSteppers();
   initMeasureUnitSelects();
   initSheetGestures();
@@ -422,6 +424,23 @@ function bindEvents() {
   populateCategorySelects("item-category-select", "item-subcategory-select", state.categories);
   bindCategorySelectorPair("item-category-select", "item-subcategory-select", () => state.categories);
   bindCategorySelectorPair("edit-item-category", "edit-item-subcategory", () => state.categories);
+
+  /* Sincronizzazione continua campi Auth (anche con autocompilazione password di sistema) */
+  const syncPairs = [
+    ["email-input", "signup-email-input"],
+    ["signup-email-input", "email-input"],
+    ["email-input", "reset-email-input"],
+    ["reset-email-input", "email-input"],
+    ["password-input", "signup-password-input"],
+    ["signup-password-input", "password-input"]
+  ];
+  syncPairs.forEach(([srcId, dstId]) => {
+    const src = document.getElementById(srcId);
+    const dst = document.getElementById(dstId);
+    src?.addEventListener("input", () => {
+      if (dst && dst.value !== src.value) dst.value = src.value;
+    });
+  });
 
   /* Navigazione tra finestra Accedi, Crea account e Recupera password */
   document.getElementById("open-signup-view-btn").addEventListener("click", () => {
