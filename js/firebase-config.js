@@ -3,12 +3,12 @@ import { getAuth } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-aut
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "INSERISCI_LA_TUA_API_KEY",
-  authDomain: "INSERISCI_IL_TUO_AUTH_DOMAIN",
-  projectId: "INSERISCI_IL_TUO_PROJECT_ID",
-  storageBucket: "INSERISCI_IL_TUO_STORAGE_BUCKET",
-  messagingSenderId: "INSERISCI_IL_TUO_SENDER_ID",
-  appId: "INSERISCI_IL_TUO_APP_ID"
+  apiKey: "AIzaSyAsS-pLL6t6yt3TrB3peDxA7ntMlkWpw14",
+  authDomain: "fai-la-spesa-0.firebaseapp.com",
+  projectId: "fai-la-spesa-0",
+  storageBucket: "fai-la-spesa-0.firebasestorage.app",
+  messagingSenderId: "167882191198",
+  appId: "1:167882191198:web:2cd618ddda1f49c8731fcf"
 };
 
 const app = initializeApp(firebaseConfig);
