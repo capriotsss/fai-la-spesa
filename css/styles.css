@@ -27,6 +27,7 @@
 
   --shadow-card: 0 2px 12px rgba(17, 20, 19, 0.05), 0 1px 2px rgba(17, 20, 19, 0.04);
   --shadow-float: 0 10px 30px rgba(17, 20, 19, 0.14), 0 2px 8px rgba(17, 20, 19, 0.08);
+  --shadow-accent: 0 8px 22px rgba(27, 127, 83, 0.32), 0 2px 6px rgba(27, 127, 83, 0.18);
 
   --radius-sm: 10px;
   --radius-md: 14px;
@@ -63,6 +64,7 @@
 
     --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.28);
     --shadow-float: 0 12px 34px rgba(0, 0, 0, 0.45);
+    --shadow-accent: 0 8px 24px rgba(0, 0, 0, 0.42), 0 2px 8px rgba(44, 182, 120, 0.24);
   }
 }
 
@@ -107,6 +109,7 @@ body {
 .app-shell.scope-personal {
   --accent: var(--accent-personal);
   --accent-soft: var(--accent-personal-soft);
+  --shadow-accent: 0 8px 22px rgba(37, 99, 235, 0.3), 0 2px 6px rgba(37, 99, 235, 0.18);
 }
 
 /* ---------- Layout Helpers ---------- */
@@ -125,7 +128,7 @@ body {
 .stack-lg {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 20px;
 }
 
 .row {
@@ -446,7 +449,11 @@ input:focus {
 /* ---------- Top Bar ---------- */
 .app-shell {
   min-height: 100dvh;
-  padding-bottom: calc(env(safe-area-inset-bottom, 16px) + 96px);
+  padding-bottom: calc(env(safe-area-inset-bottom, 12px) + 144px);
+}
+
+.app-shell.no-floating-add {
+  padding-bottom: calc(env(safe-area-inset-bottom, 12px) + 88px);
 }
 
 .topbar {
@@ -498,19 +505,14 @@ input:focus {
 .container {
   max-width: 960px;
   margin: 0 auto;
-  padding: 18px 16px 24px;
-}
-
-.list-toolbar {
-  display: flex;
-  align-items: center;
+  padding: 14px 16px 24px;
 }
 
 /* ---------- Columns & Sections ---------- */
 .lists-columns {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 22px;
+  gap: 20px;
 }
 
 @media (min-width: 768px) {
@@ -519,7 +521,8 @@ input:focus {
     align-items: start;
   }
 
-  .app-shell {
+  .app-shell,
+  .app-shell.no-floating-add {
     padding-bottom: 40px;
   }
 }
@@ -1044,16 +1047,28 @@ input:focus {
   right: 0;
   bottom: 0;
   z-index: 60;
-  padding: 10px 16px calc(env(safe-area-inset-bottom, 10px) + 10px);
+  padding: 8px 16px calc(env(safe-area-inset-bottom, 10px) + 10px);
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
   pointer-events: none;
 }
 
+.floating-action-bar,
 .floating-glass-nav {
   width: 100%;
   max-width: 420px;
   pointer-events: auto;
+}
+
+.floating-add-btn {
+  width: 100%;
+  min-height: 48px;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-accent);
+  font-size: 0.96rem;
+  letter-spacing: -0.01em;
 }
 
 .floating-segmented {

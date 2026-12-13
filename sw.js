@@ -1,4 +1,4 @@
-const CACHE_NAME = "failaspesa-v2026-12-13-no-cats";
+const CACHE_NAME = "failaspesa-v2026-12-13-bottom-add";
 const ASSETS = [
   "./",
   "./index.html",

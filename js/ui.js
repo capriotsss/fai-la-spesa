@@ -577,8 +577,10 @@ export function renderHeader(activeTab, scope, profile, family, activeView = "li
   });
 
   const needsFamily = isFamily && !family;
+  const hideFloatingAdd = isProfileTab || needsFamily || activeView !== "list";
   el("join-family-card")?.classList.toggle("hidden", !needsFamily);
-  el("list-actions-bar")?.classList.toggle("hidden", needsFamily);
+  el("list-actions-bar")?.classList.toggle("hidden", hideFloatingAdd);
+  shell.classList.toggle("no-floating-add", hideFloatingAdd);
 
   const quickAddBtn = el("desktop-quick-add-btn");
   if (quickAddBtn) {
