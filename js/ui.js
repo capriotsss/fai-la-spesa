@@ -59,6 +59,85 @@ export function setAuthVisible(visible) {
 }
 
 /* ==========================================================================
+   Pop-up Aggiungi Prodotto (solo smartphone < 640px)
+   ========================================================================== */
+
+export function setMobileComposerOpen(open) {
+  closeAppleMenu();
+  const dock = el("composer-dock");
+  if (!dock) return;
+  const card = dock.querySelector(".composer-sheet-card");
+  if (card) {
+    card.style.transform = "";
+    card.style.transition = "";
+  }
+  dock.classList.toggle("mobile-open", open);
+  const anySheetOpen = Boolean(document.querySelector(".sheet:not(.hidden)"));
+  document.body.classList.toggle("sheet-open", open || anySheetOpen);
+
+  if (open) {
+    triggerHaptic(8);
+    setTimeout(() => el("item-name-input")?.focus(), 80);
+  }
+}
+
+export function initMobileComposer() {
+  const openBtn = el("mobile-open-add-btn");
+  const closeBtn = el("mobile-close-add-btn");
+  const backdrop = el("composer-backdrop");
+  const dragZone = document.querySelector("[data-composer-drag]");
+  const dock = el("composer-dock");
+  const card = dock?.querySelector(".composer-sheet-card");
+
+  openBtn?.addEventListener("click", () => setMobileComposerOpen(true));
+  closeBtn?.addEventListener("click", () => setMobileComposerOpen(false));
+  backdrop?.addEventListener("click", () => setMobileComposerOpen(false));
+
+  if (dragZone && dock && card) {
+    let startY = 0;
+    let currentY = 0;
+    let dragging = false;
+
+    dragZone.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button")) return;
+      closeAppleMenu();
+      dragging = true;
+      startY = e.clientY;
+      card.style.transition = "none";
+      dragZone.setPointerCapture(e.pointerId);
+    });
+
+    dragZone.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const delta = e.clientY - startY;
+      currentY = delta < 0 ? (delta * 100 * 0.4) / (100 + 0.4 * Math.abs(delta)) : delta;
+      card.style.transform = `translate3d(0, ${currentY}px, 0)`;
+    });
+
+    const endDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      if (dragZone.hasPointerCapture(e.pointerId)) {
+        dragZone.releasePointerCapture(e.pointerId);
+      }
+      if (currentY > 110) {
+        card.style.transition = "transform 220ms cubic-bezier(0.32, 0.72, 0, 1)";
+        card.style.transform = "translate3d(0, 105%, 0)";
+        triggerHaptic(10);
+        setTimeout(() => setMobileComposerOpen(false), 210);
+      } else {
+        card.style.transition = "transform 300ms cubic-bezier(0.22, 1, 0.36, 1)";
+        card.style.transform = "translate3d(0, 0, 0)";
+      }
+      currentY = 0;
+    };
+
+    dragZone.addEventListener("pointerup", endDrag);
+    dragZone.addEventListener("pointercancel", endDrag);
+  }
+}
+
+/* ==========================================================================
    Stepper Numerico Intero (Pezzi)
    ========================================================================== */
 
@@ -108,7 +187,6 @@ function positionAppleMenu(trigger, portal, isCompact) {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
 
-  // Per i selettori delle unità di misura la larghezza del menu è identica a quella del pulsante
   const width = isCompact ? rect.width : Math.max(rect.width, 130);
   const clampedWidth = Math.min(width, vw - margin * 2);
 
@@ -324,8 +402,9 @@ export function setSheetState(sheetId, open) {
 
   sheet.classList.toggle("hidden", !open);
 
-  const anyOpen = Boolean(document.querySelector(".sheet:not(.hidden)"));
-  document.body.classList.toggle("sheet-open", anyOpen);
+  const anySheetOpen = Boolean(document.querySelector(".sheet:not(.hidden)"));
+  const composerOpen = el("composer-dock")?.classList.contains("mobile-open");
+  document.body.classList.toggle("sheet-open", anySheetOpen || Boolean(composerOpen));
 
   if (open && !wasOpen) {
     lastTrigger = document.activeElement;
@@ -338,6 +417,7 @@ export function setSheetState(sheetId, open) {
 
 export function closeAllSheets() {
   closeAppleMenu();
+  setMobileComposerOpen(false);
   document.querySelectorAll(".sheet:not(.hidden)").forEach((s) => {
     const panel = s.querySelector(".sheet-panel");
     if (panel) {
@@ -568,6 +648,7 @@ export function renderHeader(scope, profile, family) {
   const needsFamily = isFamily && !family;
   el("join-family-card").classList.toggle("hidden", !needsFamily);
   el("composer-dock").classList.toggle("hidden", needsFamily);
+  el("mobile-add-bar")?.classList.toggle("hidden", needsFamily);
   el("category-filter-section").classList.toggle("hidden", needsFamily);
   el("manage-categories-btn").classList.toggle("hidden", !family);
 
@@ -582,18 +663,13 @@ export function renderHeader(scope, profile, family) {
   }
 }
 
-function formatMeasureSummary(item, countVal) {
+function formatMeasureSummary(item) {
   const parts = [];
   if (item.weight) {
     parts.push(`${item.weight} ${item.weightUnit || "g"}`.trim());
   }
   if (item.volume) {
     parts.push(`${item.volume} ${item.volumeUnit || "ml"}`.trim());
-  }
-  if (!parts.length && item.amount) {
-    parts.push(`${item.amount}${item.unit ? ` ${item.unit}` : ""}`);
-  } else if (!parts.length && !Number.isFinite(countVal) && item.quantity) {
-    parts.push(item.quantity);
   }
   return parts.length ? `(${parts.join(" · ")})` : "";
 }
@@ -639,7 +715,7 @@ function buildRow(item, scope, categories, { onToggle, onEdit, onDelete }) {
   title.textContent = item.name;
   titleRow.appendChild(title);
 
-  const measureText = formatMeasureSummary(item, countVal);
+  const measureText = formatMeasureSummary(item);
   if (measureText) {
     const measure = document.createElement("span");
     measure.className = "item-measure-tag";
@@ -649,7 +725,6 @@ function buildRow(item, scope, categories, { onToggle, onEdit, onDelete }) {
 
   body.appendChild(titleRow);
 
-  // Gerarchia verticale: Categoria (principale) sopra + Sottocategoria (secondaria) subito sotto
   const hierarchy = document.createElement("div");
   hierarchy.className = "cat-hierarchy";
 
@@ -661,13 +736,10 @@ function buildRow(item, scope, categories, { onToggle, onEdit, onDelete }) {
   badge.innerHTML = `${CAT_ICONS[cat.id] || ""}<span>${cat.label}</span>`;
   primaryLine.appendChild(badge);
 
-  const metaParts = [];
-  if (item.note) metaParts.push(item.note);
-  if (scope === "family" && item.addedBy) metaParts.push(`da ${item.addedBy}`);
-  if (metaParts.length) {
+  if (scope === "family" && item.addedBy) {
     const meta = document.createElement("span");
     meta.className = "item-meta";
-    meta.textContent = metaParts.join(" · ");
+    meta.textContent = `da ${item.addedBy}`;
     primaryLine.appendChild(meta);
   }
 
@@ -723,7 +795,7 @@ export function renderLists(items, scope, categoryFilter, categories, handlers) 
     empty.className = "empty-state";
     empty.textContent =
       categoryFilter === "all"
-        ? "Nessun articolo da prendere. Aggiungilo dal modulo."
+        ? "Nessun articolo da prendere. Tocca \"Aggiungi prodotto\" per iniziare."
         : "Nessun articolo da prendere in questa categoria.";
     todoList.replaceChildren(empty);
   } else {

@@ -81,29 +81,14 @@ function openEditItemSheet(item) {
   document.getElementById("edit-item-count").value =
     Number.isFinite(parsedCount) && parsedCount >= 1 ? String(parsedCount) : "1";
 
-  let weightVal = item.weight || "";
-  let weightUnit = item.weightUnit || "g";
-  let volumeVal = item.volume || "";
-  let volumeUnit = item.volumeUnit || "L";
-
-  if (!weightVal && !volumeVal && item.amount) {
-    if (["ml", "cl", "L"].includes(item.unit)) {
-      volumeVal = item.amount;
-      volumeUnit = item.unit;
-    } else {
-      weightVal = item.amount;
-      weightUnit = ["g", "kg", "etti"].includes(item.unit) ? item.unit : "g";
-    }
-  }
-
-  document.getElementById("edit-item-weight").value = weightVal;
-  document.getElementById("edit-item-volume").value = volumeVal;
+  document.getElementById("edit-item-weight").value = item.weight || "";
+  document.getElementById("edit-item-volume").value = item.volume || "";
 
   initMeasureUnitSelects({
     addWeightUnit: document.getElementById("item-weight-unit-select").value,
     addVolumeUnit: document.getElementById("item-volume-unit-select").value,
-    editWeightUnit: weightUnit,
-    editVolumeUnit: volumeUnit
+    editWeightUnit: item.weightUnit || "g",
+    editVolumeUnit: item.volumeUnit || "L"
   });
 
   populateCategorySelects(
@@ -231,6 +216,7 @@ async function syncSession(user) {
     resubscribeCategories();
     resubscribe();
   } catch (err) {
+    setAuthVisible(true);
     showBanner(err.message || "Errore durante il caricamento del profilo.");
   }
 }
