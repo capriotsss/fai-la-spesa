@@ -36,6 +36,8 @@
   --todo-soft: #ffeedd;
   --danger: #c62f2f;
   --danger-soft: #fde8e8;
+  --danger-border: rgba(198, 47, 47, 0.45);
+  --danger-ring: rgba(198, 47, 47, 0.32);
 
   /* Colore dedicato al filtro "Tutte le categorie" */
   --cat-all: #4f46e5;
@@ -121,7 +123,9 @@
     --todo-signal: #ff9f4a;
     --todo-soft: rgba(255, 159, 74, 0.15);
     --danger: #ff6b6b;
-    --danger-soft: rgba(255, 107, 107, 0.16);
+    --danger-soft: rgba(255, 107, 107, 0.18);
+    --danger-border: rgba(255, 107, 107, 0.45);
+    --danger-ring: rgba(255, 107, 107, 0.38);
 
     --cat-all: #818cf8;
 
@@ -266,7 +270,8 @@ a,
 }
 
 .auth-card h1 { margin: 0; font-size: 1.32rem; }
-.small-reset { margin: 0.15rem 0 0; font-size: 0.9rem; }
+.small-reset { margin: 0.15rem 0 0; font-size: 0.82rem; }
+.text-center { text-align: center; }
 
 /* ---------- 4. Topbar traslucida & Segmented Control ---------- */
 .topbar {
@@ -1098,7 +1103,7 @@ input:focus {
   box-shadow: var(--shadow-sm);
 }
 
-/* ---------- 11. Pulsanti e Sistema Icon-Button Simmetrico ---------- */
+/* ---------- 11. Pulsanti, Hold-to-Confirm & Icon-Button ---------- */
 .btn {
   min-height: var(--tap);
   padding: 0.6rem 1rem;
@@ -1147,6 +1152,98 @@ input:focus {
   min-height: 36px;
   padding: 0.4rem 0.75rem;
   font-size: 0.88rem;
+}
+
+/* Hold-to-Confirm Button (stile Apple fluid gesture con clip-path lineare) */
+.hold-confirm-btn {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--danger-border);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font: inherit;
+  font-weight: 620;
+  font-size: 0.94rem;
+  cursor: pointer;
+  overflow: hidden;
+  touch-action: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    transform 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.hold-confirm-btn:focus-visible {
+  outline: 2px solid var(--danger);
+  outline-offset: 2px;
+}
+
+.hold-confirm-btn[data-input="pointer"]:active {
+  transform: scale(0.98);
+}
+
+.hold-confirm-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.hold-confirm-layer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.hold-confirm-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--danger);
+  color: #ffffff;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.hold-confirm-btn[data-status="holding"] .hold-confirm-fill {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path var(--hold-duration, 1600ms) linear;
+}
+
+.hold-confirm-btn[data-status="holding"][data-input="keyboard"] .hold-confirm-fill {
+  transition-duration: 0ms;
+}
+
+.hold-confirm-done {
+  display: none;
+}
+
+.hold-confirm-btn[data-status="confirmed"] {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+}
+
+.hold-confirm-btn[data-status="confirmed"] .hold-confirm-idle,
+.hold-confirm-btn[data-status="confirmed"] .hold-confirm-fill {
+  display: none;
+}
+
+.hold-confirm-btn[data-status="confirmed"] .hold-confirm-done {
+  display: inline-flex;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hold-confirm-btn:not(:disabled):not([data-status="confirmed"]):hover {
+    border-color: var(--danger);
+  }
 }
 
 .icon-btn {
@@ -1674,6 +1771,10 @@ input:focus {
     scroll-behavior: auto !important;
   }
 
+  .hold-confirm-fill {
+    transition-duration: 0ms !important;
+  }
+
   .sheet-panel,
   .banner,
   .item-list > .item-row,
@@ -1689,7 +1790,8 @@ input:focus {
   input,
   .picker-trigger,
   .apple-menu,
-  .apple-stepper {
+  .apple-stepper,
+  .hold-confirm-btn {
     border-color: currentColor;
   }
 }

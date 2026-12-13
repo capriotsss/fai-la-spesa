@@ -59,6 +59,147 @@ export function setAuthVisible(visible) {
 }
 
 /* ==========================================================================
+   Hold-to-Confirm Button (Azione distruttiva stile Apple)
+   ========================================================================== */
+
+export function initHoldConfirmButton(buttonId, { duration = 1600, resetAfter = 1800, onConfirm } = {}) {
+  const btn = el(buttonId);
+  if (!btn) return null;
+
+  btn.style.setProperty("--hold-duration", `${duration}ms`);
+
+  let confirmTimer = null;
+  let resetTimer = null;
+  let activePointerId = null;
+  let isHolding = false;
+  let status = "idle";
+
+  const setStatus = (next) => {
+    status = next;
+    btn.dataset.status = next;
+    btn.setAttribute("aria-busy", String(next === "holding"));
+  };
+
+  const clearTimers = () => {
+    if (confirmTimer !== null) {
+      window.clearTimeout(confirmTimer);
+      confirmTimer = null;
+    }
+    if (resetTimer !== null) {
+      window.clearTimeout(resetTimer);
+      resetTimer = null;
+    }
+  };
+
+  const releaseCapture = (pointerId) => {
+    if (pointerId !== null && btn.hasPointerCapture(pointerId)) {
+      btn.releasePointerCapture(pointerId);
+    }
+  };
+
+  const cancel = () => {
+    if (!isHolding) return;
+    isHolding = false;
+    const prevId = activePointerId;
+    activePointerId = null;
+    if (confirmTimer !== null) {
+      window.clearTimeout(confirmTimer);
+      confirmTimer = null;
+    }
+    releaseCapture(prevId);
+    setStatus("idle");
+  };
+
+  const reset = () => {
+    isHolding = false;
+    const prevId = activePointerId;
+    activePointerId = null;
+    clearTimers();
+    releaseCapture(prevId);
+    btn.disabled = false;
+    delete btn.dataset.input;
+    setStatus("idle");
+  };
+
+  const complete = () => {
+    if (!isHolding) return;
+    isHolding = false;
+    const prevId = activePointerId;
+    activePointerId = null;
+    confirmTimer = null;
+    releaseCapture(prevId);
+    setStatus("confirmed");
+    triggerHaptic(18);
+    onConfirm?.(btn.dataset.input || "pointer");
+
+    if (resetAfter > 0) {
+      resetTimer = window.setTimeout(() => {
+        if (status === "confirmed") {
+          setStatus("idle");
+        }
+        resetTimer = null;
+      }, resetAfter);
+    }
+  };
+
+  const start = (inputMode) => {
+    if (btn.disabled || status === "confirmed" || isHolding) return;
+    if (resetTimer !== null) {
+      window.clearTimeout(resetTimer);
+      resetTimer = null;
+    }
+    btn.dataset.input = inputMode;
+    isHolding = true;
+    setStatus("holding");
+    triggerHaptic(8);
+    confirmTimer = window.setTimeout(complete, duration);
+  };
+
+  btn.addEventListener("pointerdown", (e) => {
+    if (!e.isPrimary || e.button !== 0 || btn.disabled) return;
+    activePointerId = e.pointerId;
+    btn.setPointerCapture(e.pointerId);
+    start("pointer");
+  });
+
+  btn.addEventListener("pointermove", (e) => {
+    if (!isHolding || activePointerId !== e.pointerId) return;
+    const rect = btn.getBoundingClientRect();
+    const pad = 8;
+    const outside =
+      e.clientX < rect.left - pad ||
+      e.clientX > rect.right + pad ||
+      e.clientY < rect.top - pad ||
+      e.clientY > rect.bottom + pad;
+    if (outside) cancel();
+  });
+
+  const handlePointerEnd = (e) => {
+    if (activePointerId !== e.pointerId) return;
+    cancel();
+  };
+
+  btn.addEventListener("pointerup", handlePointerEnd);
+  btn.addEventListener("pointercancel", handlePointerEnd);
+  btn.addEventListener("lostpointercapture", cancel);
+  btn.addEventListener("blur", cancel);
+
+  btn.addEventListener("keydown", (e) => {
+    if (e.repeat || (e.key !== "Enter" && e.key !== " ")) return;
+    e.preventDefault();
+    start("keyboard");
+  });
+
+  btn.addEventListener("keyup", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    cancel();
+  });
+
+  return { cancel, reset };
+}
+
+/* ==========================================================================
    Pop-up Aggiungi Prodotto (solo smartphone < 640px)
    ========================================================================== */
 

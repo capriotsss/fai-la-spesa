@@ -285,7 +285,28 @@
 
         <hr class="sep" />
         <button id="sign-out-btn" type="button" class="btn btn-secondary">Esci dall'account</button>
-        <button id="delete-account-btn" type="button" class="btn btn-danger-subtle">Elimina account</button>
+
+        <button id="delete-account-btn" type="button" class="hold-confirm-btn" data-status="idle" aria-busy="false" aria-describedby="delete-account-hint">
+          <span class="hold-confirm-layer hold-confirm-idle">
+            <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />
+            </svg>
+            <span>Tieni premuto per eliminare account</span>
+          </span>
+          <span class="hold-confirm-layer hold-confirm-fill" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />
+            </svg>
+            <span>Tieni premuto per eliminare account</span>
+          </span>
+          <span class="hold-confirm-layer hold-confirm-done" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12.5l4.5 4.5L19 7" />
+            </svg>
+            <span>Eliminazione in corso…</span>
+          </span>
+        </button>
+        <p id="delete-account-hint" class="muted small-reset text-center">Tieni premuto per 1,6 secondi. L'azione è irreversibile.</p>
       </div>
     </div>
 

@@ -39,6 +39,7 @@ import {
   initSheetGestures,
   initMobileComposer,
   setMobileComposerOpen,
+  initHoldConfirmButton,
   initSteppers,
   initMeasureUnitSelects,
   triggerHaptic,
@@ -65,6 +66,8 @@ let state = {
   unsubscribeItems: null,
   unsubscribeCats: null
 };
+
+let deleteAccountHoldCtrl = null;
 
 function parseSubcategories(raw) {
   return raw
@@ -203,6 +206,7 @@ async function syncSession(user) {
     state.profile = null;
     state.family = null;
     state.categories = DEFAULT_CATEGORIES;
+    deleteAccountHoldCtrl?.reset();
     closeAllSheets();
     setAuthVisible(true);
     return;
@@ -378,18 +382,29 @@ function bindEvents() {
     }
   });
 
-  document.getElementById("open-profile-btn").addEventListener("click", () => setSheetState("profile-sheet", true));
+  document.getElementById("open-profile-btn").addEventListener("click", () => {
+    deleteAccountHoldCtrl?.reset();
+    setSheetState("profile-sheet", true);
+  });
   document.getElementById("manage-categories-btn").addEventListener("click", () => {
     resetCategoryForm();
     setSheetState("categories-sheet", true);
   });
 
   document.querySelectorAll("[data-close-sheet]").forEach((node) => {
-    node.addEventListener("click", () => setSheetState(node.dataset.closeSheet, false));
+    node.addEventListener("click", () => {
+      if (node.dataset.closeSheet === "profile-sheet") {
+        deleteAccountHoldCtrl?.reset();
+      }
+      setSheetState(node.dataset.closeSheet, false);
+    });
   });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeAllSheets();
+    if (e.key === "Escape") {
+      deleteAccountHoldCtrl?.reset();
+      closeAllSheets();
+    }
     trapSheetFocus(e);
   });
 
@@ -443,24 +458,29 @@ function bindEvents() {
   });
 
   document.getElementById("sign-out-btn").addEventListener("click", () => {
+    deleteAccountHoldCtrl?.reset();
     closeAllSheets();
     logoutUser();
   });
 
-  document.getElementById("delete-account-btn").addEventListener("click", async () => {
-    const confirmWord = window.prompt('Digita "ELIMINA" per cancellare definitivamente il tuo account:');
-    if (confirmWord !== "ELIMINA") {
-      return showBanner("Cancellazione annullata.");
-    }
-    try {
-      await deleteAccount(state.user, state.profile?.familyId);
-      closeAllSheets();
-      showBanner("Account eliminato.");
-    } catch (err) {
-      if (err.code === "auth/requires-recent-login") {
-        showBanner("Per sicurezza rifai l'accesso, poi riprova a eliminare l'account.");
-      } else {
-        showBanner(err.message || "Errore durante l'eliminazione dell'account.");
+  deleteAccountHoldCtrl = initHoldConfirmButton("delete-account-btn", {
+    duration: 1600,
+    resetAfter: 0,
+    onConfirm: async () => {
+      const btn = document.getElementById("delete-account-btn");
+      if (btn) btn.disabled = true;
+      try {
+        await deleteAccount(state.user, state.profile?.familyId);
+        deleteAccountHoldCtrl?.reset();
+        closeAllSheets();
+        showBanner("Account eliminato.");
+      } catch (err) {
+        deleteAccountHoldCtrl?.reset();
+        if (err.code === "auth/requires-recent-login") {
+          showBanner("Per sicurezza rifai l'accesso, poi riprova a eliminare l'account.");
+        } else {
+          showBanner(err.message || "Errore durante l'eliminazione dell'account.");
+        }
       }
     }
   });
