@@ -1,45 +1,30 @@
-const CACHE_NAME = "fai-la-spesa-v4";
-const STATIC_ASSETS = [
+const CACHE_NAME = "failaspesa-v2026-12-13-no-cats";
+const ASSETS = [
   "./",
   "./index.html",
   "./css/styles.css",
-  "./manifest.webmanifest",
-  "./icons/app-icon.svg",
   "./js/app.js",
+  "./js/ui.js",
   "./js/auth.js",
   "./js/family.js",
   "./js/lists.js",
-  "./js/ui.js",
-  "./js/categories.js",
-  "./js/taxonomy.js",
-  "./js/firebase-config.js"
+  "./js/firebase-config.js",
+  "./manifest.webmanifest",
+  "./icons/app-icon.svg"
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
-  );
   self.skipWaiting();
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(() => {})
+  );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
-  );
-  self.clients.claim();
-});
-
-self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
-  event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
-      for (const client of clients) {
-        if ("focus" in client) return client.focus();
-      }
-      if (self.clients.openWindow) return self.clients.openWindow("./");
-    })
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
@@ -51,8 +36,10 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(event.request)
       .then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
         return res;
       })
       .catch(() => caches.match(event.request))

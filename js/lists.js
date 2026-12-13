@@ -1,139 +1,128 @@
+import { db } from "./firebase-config.js";
 import {
   collection,
   addDoc,
-  doc,
   updateDoc,
   deleteDoc,
+  doc,
   onSnapshot,
   query,
   orderBy,
   serverTimestamp,
   writeBatch
-} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-import { db } from "./firebase-config.js";
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-function itemsCollectionRef(scope, uid, familyId) {
+function getItemsCollectionRef(scope, uid, familyId) {
   if (scope === "family") {
-    if (!familyId) return null;
+    if (!familyId) throw new Error("Nessuna famiglia collegata.");
     return collection(db, "families", familyId, "items");
   }
-  return collection(db, "personalLists", uid, "items");
+  return collection(db, "users", uid, "items");
 }
 
-function parsePositiveNumber(raw) {
-  const clean = String(raw ?? "").trim().replace(",", ".");
-  const parsed = parseFloat(clean);
-  return Number.isFinite(parsed) && parsed > 0 ? clean : "";
-}
-
-function normalizeQuantities({ count, weight, weightUnit, volume, volumeUnit }) {
-  const parsedCount = parseInt(count, 10);
-  const safeCount = Number.isFinite(parsedCount) && parsedCount >= 1 ? parsedCount : 1;
-
-  const safeWeight = parsePositiveNumber(weight);
-  const safeWeightUnit = safeWeight ? String(weightUnit || "g").trim() : "";
-
-  const safeVolume = parsePositiveNumber(volume);
-  const safeVolumeUnit = safeVolume ? String(volumeUnit || "ml").trim() : "";
-
-  const parts = [];
-  if (safeCount > 1) parts.push(`${safeCount} pz`);
-  if (safeWeight) parts.push(`${safeWeight} ${safeWeightUnit}`.trim());
-  if (safeVolume) parts.push(`${safeVolume} ${safeVolumeUnit}`.trim());
-
-  return {
-    count: safeCount,
-    weight: safeWeight,
-    weightUnit: safeWeightUnit,
-    volume: safeVolume,
-    volumeUnit: safeVolumeUnit,
-    quantity: parts.join(" · ")
-  };
-}
-
-export function subscribeItems(scope, uid, familyId, onData, onError) {
-  const colRef = itemsCollectionRef(scope, uid, familyId);
-  if (!colRef) {
-    onData([]);
-    return () => {};
+function getItemDocRef(scope, uid, familyId, itemId) {
+  if (scope === "family") {
+    if (!familyId) throw new Error("Nessuna famiglia collegata.");
+    return doc(db, "families", familyId, "items", itemId);
   }
-  const q = query(colRef, orderBy("createdAt", "asc"));
+  return doc(db, "users", uid, "items", itemId);
+}
+
+function normalizePositiveInt(raw) {
+  const parsed = parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed >= 1 ? Math.min(999, parsed) : 1;
+}
+
+function normalizeMeasure(raw) {
+  const str = String(raw ?? "").trim().replace(",", ".");
+  if (!str) return "";
+  const num = parseFloat(str);
+  if (!Number.isFinite(num) || num <= 0) return "";
+  return String(num);
+}
+
+export function subscribeItems(scope, uid, familyId, onItems, onError) {
+  const colRef = getItemsCollectionRef(scope, uid, familyId);
+  const q = query(colRef, orderBy("createdAt", "desc"));
   return onSnapshot(
     q,
     (snap) => {
       const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      onData(items);
+      onItems(items);
     },
-    (err) => onError?.(err)
+    (err) => {
+      onError?.(err);
+    }
   );
 }
 
-export async function addListItem(
-  scope,
-  uid,
-  familyId,
-  authorName,
-  { name, count, weight, weightUnit, volume, volumeUnit, category, subcategory }
-) {
-  const colRef = itemsCollectionRef(scope, uid, familyId);
-  const cleanName = name.trim();
-  if (!colRef || !cleanName) return;
+export async function addListItem(scope, uid, familyId, displayName, payload) {
+  const name = String(payload?.name || "").trim();
+  if (!name) throw new Error("Inserisci il nome del prodotto.");
 
-  const qtyFields = normalizeQuantities({ count, weight, weightUnit, volume, volumeUnit });
+  const count = normalizePositiveInt(payload?.count);
+  const weight = normalizeMeasure(payload?.weight);
+  const weightUnit = weight ? String(payload?.weightUnit || "g").trim() : "";
+  const volume = normalizeMeasure(payload?.volume);
+  const volumeUnit = volume ? String(payload?.volumeUnit || "L").trim() : "";
 
+  const colRef = getItemsCollectionRef(scope, uid, familyId);
   await addDoc(colRef, {
-    name: cleanName,
-    ...qtyFields,
-    category: category || "pantry",
-    subcategory: subcategory || "",
+    name,
+    count,
+    weight,
+    weightUnit,
+    volume,
+    volumeUnit,
     checked: false,
-    addedBy: authorName || "Membro",
+    addedBy: scope === "family" ? (displayName || "Membro") : "",
+    addedByUid: uid,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
   });
 }
 
-export async function updateListItem(
-  scope,
-  uid,
-  familyId,
-  itemId,
-  { name, count, weight, weightUnit, volume, volumeUnit, category, subcategory }
-) {
-  const colRef = itemsCollectionRef(scope, uid, familyId);
-  const cleanName = name.trim();
-  if (!colRef || !itemId || !cleanName) throw new Error("Inserisci il nome del prodotto.");
+export async function updateListItem(scope, uid, familyId, itemId, payload) {
+  const name = String(payload?.name || "").trim();
+  if (!name) throw new Error("Inserisci il nome del prodotto.");
 
-  const qtyFields = normalizeQuantities({ count, weight, weightUnit, volume, volumeUnit });
+  const count = normalizePositiveInt(payload?.count);
+  const weight = normalizeMeasure(payload?.weight);
+  const weightUnit = weight ? String(payload?.weightUnit || "g").trim() : "";
+  const volume = normalizeMeasure(payload?.volume);
+  const volumeUnit = volume ? String(payload?.volumeUnit || "L").trim() : "";
 
-  await updateDoc(doc(colRef, itemId), {
-    name: cleanName,
-    ...qtyFields,
-    category: category || "pantry",
-    subcategory: subcategory || "",
+  const ref = getItemDocRef(scope, uid, familyId, itemId);
+  await updateDoc(ref, {
+    name,
+    count,
+    weight,
+    weightUnit,
+    volume,
+    volumeUnit,
     updatedAt: serverTimestamp()
   });
 }
 
-export async function toggleListItem(scope, uid, familyId, itemId, checked) {
-  const colRef = itemsCollectionRef(scope, uid, familyId);
-  if (!colRef) return;
-  await updateDoc(doc(colRef, itemId), {
-    checked: Boolean(checked),
+export async function toggleListItem(scope, uid, familyId, itemId, nextChecked) {
+  const ref = getItemDocRef(scope, uid, familyId, itemId);
+  await updateDoc(ref, {
+    checked: Boolean(nextChecked),
     updatedAt: serverTimestamp()
   });
 }
 
 export async function deleteListItem(scope, uid, familyId, itemId) {
-  const colRef = itemsCollectionRef(scope, uid, familyId);
-  if (!colRef) return;
-  await deleteDoc(doc(colRef, itemId));
+  const ref = getItemDocRef(scope, uid, familyId, itemId);
+  await deleteDoc(ref);
 }
 
 export async function clearCheckedItems(scope, uid, familyId, checkedItems) {
-  const colRef = itemsCollectionRef(scope, uid, familyId);
-  if (!colRef || !checkedItems.length) return;
+  if (!Array.isArray(checkedItems) || checkedItems.length === 0) return;
   const batch = writeBatch(db);
-  checkedItems.forEach((item) => batch.delete(doc(colRef, item.id)));
+  checkedItems.forEach((item) => {
+    const ref = getItemDocRef(scope, uid, familyId, item.id);
+    batch.delete(ref);
+  });
   await batch.commit();
 }

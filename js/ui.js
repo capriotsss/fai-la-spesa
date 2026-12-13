@@ -29,9 +29,7 @@ export function triggerHaptic(pattern = 10) {
   if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
     try {
       navigator.vibrate(pattern);
-    } catch {
-      // Ignora su browser che bloccano la vibrazione senza interazione
-    }
+    } catch {}
   }
 }
 
@@ -159,10 +157,6 @@ export function setAuthVisible(visible) {
   }
 }
 
-/* ==========================================================================
-   Switch Viste nella Pagina Principale (zero finestre dal basso)
-   ========================================================================== */
-
 export function setActivePageView(viewName = "list", scope = "family") {
   closeAppleMenu();
   const views = {
@@ -191,10 +185,6 @@ export function setActivePageView(viewName = "list", scope = "family") {
 
   window.scrollTo({ top: 0, behavior: "instant" });
 }
-
-/* ==========================================================================
-   Hold-to-Confirm Button (Azione distruttiva stile Apple)
-   ========================================================================== */
 
 export function initHoldConfirmButton(buttonId, { duration = 1600, resetAfter = 1800, onConfirm } = {}) {
   const btn = el(buttonId);
@@ -333,10 +323,6 @@ export function initHoldConfirmButton(buttonId, { duration = 1600, resetAfter = 
   return { cancel, reset };
 }
 
-/* ==========================================================================
-   Stepper Numerico Intero (Pezzi)
-   ========================================================================== */
-
 export function initSteppers() {
   document.querySelectorAll(".stepper-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -359,10 +345,6 @@ export function initSteppers() {
     });
   });
 }
-
-/* ==========================================================================
-   Selettore Apple HIG custom (Unità Peso / Volume)
-   ========================================================================== */
 
 export function closeAppleMenu() {
   const portal = el("apple-menu-portal");

@@ -199,10 +199,6 @@ function formatFirebaseAuthError(err, fallback) {
   }
 }
 
-/* ==========================================================================
-   Navigazione tra viste nella pagina principale
-   ========================================================================== */
-
 function navigateToView(viewName) {
   state.activeView = viewName;
   if (viewName !== "profile") {
@@ -361,7 +357,6 @@ function bindEvents() {
   initSteppers();
   initMeasureUnitSelects();
 
-  /* Sincronizzazione campi Auth */
   const syncPairs = [
     ["email-input", "signup-email-input"],
     ["signup-email-input", "email-input"],
@@ -448,7 +443,6 @@ function bindEvents() {
     }
   });
 
-  /* Segmented Control (Desktop + Floating Glassmorphic Bar Mobile) */
   document.querySelectorAll(".seg-btn").forEach((btn) =>
     btn.addEventListener("click", () => {
       const nextTab = btn.dataset.tab || "family";
@@ -459,7 +453,6 @@ function bindEvents() {
     })
   );
 
-  /* Pulsanti apertura viste interne */
   document.getElementById("open-add-view-btn")?.addEventListener("click", () => {
     triggerHaptic(8);
     openAddProductView();
@@ -487,7 +480,6 @@ function bindEvents() {
     }
   });
 
-  /* Form Aggiunta Prodotto nella vista principale */
   document.getElementById("add-item-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const nameEl = document.getElementById("item-name-input");
@@ -529,7 +521,6 @@ function bindEvents() {
     }
   });
 
-  /* Form Modifica Prodotto nella vista principale */
   document.getElementById("edit-item-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!state.editingItemId) return;
@@ -678,7 +669,9 @@ function bindEvents() {
 }
 
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").then((reg) => reg.update()).catch(() => {});
+  });
 }
 
 bindEvents();
