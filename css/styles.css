@@ -63,13 +63,13 @@
   --space-4: 1rem;
   --space-5: 1.5rem;
 
-  /* Altezza esatta di 3 elementi (con gerarchia verticale categoria/sottocategoria) + spaziature e bordi */
+  /* Altezza esatta di 3 elementi + spaziature e bordi */
   --item-row-h: 82px;
   --item-list-gap: 8px;
   --list-pad-y: 4px;
   --list-3-rows-h: calc((var(--item-row-h) * 3) + (var(--item-list-gap) * 2) + (var(--list-pad-y) * 2));
 
-  /* Altezza esatta di 3 voci + spaziature simmetriche + bordi superiore e inferiore del menu */
+  /* Altezza esatta di 3 voci menu + spaziature + bordi */
   --menu-item-h: 42px;
   --menu-gap: 6px;
   --menu-border-y: 2px;
@@ -230,7 +230,7 @@ a,
   outline-offset: 2px;
 }
 
-/* ---------- 3. Schermata accesso ---------- */
+/* ---------- 3. Schermata accesso & registrazione ---------- */
 .auth-shell {
   min-height: 100dvh;
   display: grid;
@@ -248,13 +248,66 @@ a,
   padding: var(--space-5);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
+  animation: auth-card-in 260ms var(--ease-spring) both;
+}
+
+@keyframes auth-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.auth-subnav {
+  margin: -0.35rem 0 var(--space-3) -0.35rem;
+}
+
+.btn-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.94rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-spring), transform 80ms var(--ease-press);
+}
+
+.btn-back-link:active {
+  transform: scale(0.96);
+  background: var(--accent-soft-bg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-back-link:hover {
+    background: var(--accent-soft-bg);
+  }
+}
+
+.auth-switch-box {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: var(--space-2);
+  text-align: center;
 }
 
 .brand-row {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-4);
 }
 
 .brand-mark {
@@ -295,16 +348,24 @@ a,
   }
 }
 
+/* Smartphone (< 768px):
+   Riga 1: [Icona + Titolo/Sottotitolo]  [Pulsante Profilo allo stesso livello]
+   Riga 2: [Segmented Control Famiglia | Personale a tutta larghezza] */
 .topbar-inner {
   max-width: 78rem;
   margin-inline: auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "brand profile"
+    "seg seg";
   align-items: center;
-  gap: var(--space-3);
+  column-gap: var(--space-3);
+  row-gap: var(--space-3);
 }
 
 .topbar-brand {
+  grid-area: brand;
   min-width: 0;
 }
 
@@ -313,27 +374,26 @@ a,
 }
 
 .topbar-profile-btn {
+  grid-area: profile;
   justify-self: end;
 }
 
 .topbar-segmented {
-  grid-column: 1 / -1;
+  grid-area: seg;
+  width: 100%;
 }
 
 @media (min-width: 768px) {
   .topbar-inner {
     grid-template-columns: 1fr minmax(17rem, 21rem) 1fr;
-  }
-  .topbar-segmented {
-    grid-column: auto;
-    margin-top: 0;
-    width: 100%;
+    grid-template-areas: "brand seg profile";
+    row-gap: 0;
   }
 }
 
 .topbar-title {
   margin: 0;
-  font-size: 1.22rem;
+  font-size: 1.2rem;
   line-height: 1.18;
   font-weight: 720;
   letter-spacing: -0.02em;
@@ -462,7 +522,7 @@ a,
   gap: var(--space-3);
   color: var(--muted);
   font-size: 0.82rem;
-  margin: var(--space-2) 0;
+  margin: var(--space-3) 0;
 }
 
 .divider::before,
@@ -819,9 +879,7 @@ input:focus {
   }
 }
 
-/* ---------- 9. Composer Dock: Pop-up Sheet su iPhone (< 640px) / Pannello su Tablet & Desktop ---------- */
-
-/* Barra inferiore compatta con pulsante "+ Aggiungi prodotto" (solo su smartphone < 640px) */
+/* ---------- 9. Composer Dock ---------- */
 .mobile-add-bar {
   position: fixed;
   left: 0;
@@ -849,7 +907,6 @@ input:focus {
   }
 }
 
-/* Su smartphone (< 640px), il composer è un pop-up Bottom Sheet nascosto finché non si preme "Aggiungi prodotto" */
 @media (max-width: 639px) {
   .composer-dock {
     position: fixed;
@@ -945,7 +1002,6 @@ input:focus {
   }
 }
 
-/* Tablet / Desktop medio (640px - 899px) */
 @media (min-width: 640px) and (max-width: 899px) {
   .composer-backdrop,
   .composer-sheet-handle,
@@ -1005,7 +1061,6 @@ input:focus {
   }
 }
 
-/* Desktop / PC (≥ 900px): Layout 2 Colonne con Sidebar Sticky */
 @media (min-width: 900px) {
   .composer-backdrop,
   .composer-sheet-handle {
@@ -1069,7 +1124,6 @@ input:focus {
   }
 }
 
-/* Schermi larghi PC (≥ 1140px): "Da prendere" e "Nel carrello" con identica larghezza */
 @media (min-width: 1140px) {
   .lists-columns {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1154,7 +1208,7 @@ input:focus {
   font-size: 0.88rem;
 }
 
-/* Hold-to-Confirm Button (stile Apple fluid gesture con clip-path lineare) */
+/* Hold-to-Confirm Button */
 .hold-confirm-btn {
   position: relative;
   isolation: isolate;
@@ -1318,7 +1372,7 @@ input:focus {
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
-  padding: 0.35rem 0;
+  padding: 0.25rem 0;
   text-align: left;
 }
 
@@ -1347,7 +1401,7 @@ input:focus {
 .pill-todo { background: var(--todo-soft); color: var(--todo-signal); }
 .pill-done { background: var(--accent-soft-bg); color: var(--accent-soft-text); }
 
-/* ---------- 13. Righe Elenco Scrollabili (Altezza Esatta di 3 Elementi + Spaziature + Bordi) ---------- */
+/* ---------- 13. Righe Elenco Scrollabili ---------- */
 .item-list {
   list-style: none;
   margin: 0;
@@ -1542,7 +1596,6 @@ input:focus {
   text-decoration-color: var(--muted);
 }
 
-/* Gerarchia verticale Categoria (principale) -> Sottocategoria (secondaria) */
 .cat-hierarchy {
   display: flex;
   flex-direction: column;
@@ -1735,6 +1788,7 @@ input:focus {
   border-radius: 999px;
   font-size: 0.88rem;
   font-weight: 580;
+  text-align: center;
   box-shadow: var(--shadow-lg);
   animation: banner-in 240ms var(--ease-spring);
 }
@@ -1779,7 +1833,8 @@ input:focus {
   .banner,
   .item-list > .item-row,
   .apple-menu,
-  .composer-sheet-card {
+  .composer-sheet-card,
+  .auth-card {
     animation-name: fade-in;
   }
 }

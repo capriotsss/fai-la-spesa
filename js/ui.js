@@ -45,17 +45,62 @@ export function triggerHaptic(pattern = 10) {
   }
 }
 
-export function showBanner(message) {
+export function showBanner(message, durationMs = 2800) {
   const banner = el("status-banner");
   banner.textContent = message;
   banner.classList.remove("hidden");
   clearTimeout(bannerTimer);
-  bannerTimer = setTimeout(() => banner.classList.add("hidden"), 2500);
+  bannerTimer = setTimeout(() => banner.classList.add("hidden"), durationMs);
+}
+
+export function setAuthMode(mode = "login") {
+  const loginView = el("auth-login-view");
+  const signupView = el("auth-signup-view");
+  const resetView = el("auth-reset-view");
+  if (!loginView || !signupView || !resetView) return;
+
+  const loginEmailEl = el("email-input");
+  const loginPassEl = el("password-input");
+  const signupEmailEl = el("signup-email-input");
+  const signupPassEl = el("signup-password-input");
+  const resetEmailEl = el("reset-email-input");
+
+  const wasSignup = !signupView.classList.contains("hidden");
+  const wasReset = !resetView.classList.contains("hidden");
+
+  if (mode === "signup") {
+    if (loginEmailEl && signupEmailEl) signupEmailEl.value = loginEmailEl.value;
+    if (loginPassEl && signupPassEl) signupPassEl.value = loginPassEl.value;
+  } else if (mode === "reset") {
+    if (loginEmailEl && resetEmailEl) resetEmailEl.value = loginEmailEl.value;
+  } else if (mode === "login") {
+    if (wasSignup) {
+      if (signupEmailEl && loginEmailEl) loginEmailEl.value = signupEmailEl.value;
+      if (signupPassEl && loginPassEl) loginPassEl.value = signupPassEl.value;
+    } else if (wasReset) {
+      if (resetEmailEl && loginEmailEl) loginEmailEl.value = resetEmailEl.value;
+    }
+  }
+
+  loginView.classList.toggle("hidden", mode !== "login");
+  signupView.classList.toggle("hidden", mode !== "signup");
+  resetView.classList.toggle("hidden", mode !== "reset");
+
+  if (mode === "signup") {
+    (el("signup-name-input")?.value ? signupEmailEl : el("signup-name-input"))?.focus();
+  } else if (mode === "reset") {
+    resetEmailEl?.focus();
+  } else {
+    loginEmailEl?.focus();
+  }
 }
 
 export function setAuthVisible(visible) {
   el("auth-view").classList.toggle("hidden", !visible);
   el("app-shell").classList.toggle("hidden", visible);
+  if (visible) {
+    setAuthMode("login");
+  }
 }
 
 /* ==========================================================================
@@ -695,29 +740,25 @@ export function populateCategorySelects(catSelectId, subSelectId, categories = D
 
   const activeCat = getCategoryById(catSel.value, list);
   const subs = Array.isArray(activeCat.subcategories) ? activeCat.subcategories : [];
+  const subOptions = [
+    { value: "", label: "Nessuna", triggerLabel: "Nessuna" },
+    ...subs.map((sub) => ({
+      value: sub,
+      label: sub,
+      triggerLabel: sub
+    }))
+  ];
 
   subSel.replaceChildren(
-    ...subs.map((sub) => {
-      const opt = document.createElement("option");
-      opt.value = sub;
-      opt.textContent = sub;
-      return opt;
+    ...subOptions.map((opt) => {
+      const o = document.createElement("option");
+      o.value = opt.value;
+      o.textContent = opt.label;
+      return o;
     })
   );
 
-  if (subs.length === 0) {
-    subSel.value = "";
-  } else if (selectedSub && subs.includes(selectedSub)) {
-    subSel.value = selectedSub;
-  } else {
-    subSel.value = subs[0];
-  }
-
-  const subOptions = subs.map((sub) => ({
-    value: sub,
-    label: sub,
-    triggerLabel: sub
-  }));
+  subSel.value = selectedSub && subs.includes(selectedSub) ? selectedSub : "";
   syncApplePicker(subSelectId, subOptions);
 }
 
@@ -801,6 +842,37 @@ export function renderHeader(scope, profile, family) {
     el("active-invite-code").textContent = family.inviteCode;
   } else {
     codeBox.classList.add("hidden");
+  }
+}
+
+export function renderNotificationsControl({ supported, permission, enabled }) {
+  const box = el("notifications-box");
+  const statusEl = el("notifications-status-text");
+  const btn = el("toggle-notifications-btn");
+  if (!box || !statusEl || !btn) return;
+
+  if (!supported) {
+    statusEl.textContent = "Non supportate su questo browser (su iPhone aggiungi l'app alla schermata Home).";
+    btn.classList.add("hidden");
+    return;
+  }
+
+  btn.classList.remove("hidden");
+
+  if (permission === "denied") {
+    statusEl.textContent = "Bloccate dal browser. Abilitale nelle impostazioni del sito.";
+    btn.textContent = "Bloccate";
+    btn.disabled = true;
+    return;
+  }
+
+  btn.disabled = false;
+  if (permission === "granted" && enabled) {
+    statusEl.textContent = "Attive: ricevi un avviso quando viene aggiunto un prodotto.";
+    btn.textContent = "Disattiva";
+  } else {
+    statusEl.textContent = "Disattivate: attiva per sapere chi aggiunge prodotti.";
+    btn.textContent = "Attiva";
   }
 }
 

@@ -8,18 +8,19 @@
   <meta name="color-scheme" content="light dark" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Spesa" />
+  <meta name="apple-mobile-web-app-title" content="Fai la spesa!" />
   <meta name="description" content="Lista della spesa condivisa in tempo reale per la famiglia." />
-  <title>Lista Spesa Famiglia</title>
+  <title>Fai la spesa!</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
   <div id="status-banner" class="banner hidden" role="status" aria-live="polite"></div>
 
-  <!-- ===== Accesso ===== -->
+  <!-- ===== Accesso, Registrazione & Recupero Password ===== -->
   <main id="auth-view" class="auth-shell hidden">
-    <section class="card auth-card" aria-labelledby="auth-title">
+    <!-- Vista 1: Accesso -->
+    <section id="auth-login-view" class="card auth-card" aria-labelledby="auth-title">
       <header class="brand-row">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -29,7 +30,7 @@
           </svg>
         </span>
         <div>
-          <h1 id="auth-title">Dispensa &amp; Carrello</h1>
+          <h1 id="auth-title">Fai la spesa!</h1>
           <p class="muted small-reset">La spesa di casa, condivisa in tempo reale.</p>
         </div>
       </header>
@@ -45,8 +46,53 @@
 
       <form id="email-auth-form" class="stack">
         <label class="field">
+          <span>Email</span>
+          <input id="email-input" type="email" autocomplete="email" inputmode="email" enterkeyhint="next" required />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input id="password-input" type="password" autocomplete="current-password" minlength="6" enterkeyhint="go" required />
+        </label>
+        <div class="row spread align-center">
+          <button id="open-reset-view-btn" type="button" class="link-btn">Password dimenticata?</button>
+        </div>
+        <button id="email-signin-btn" type="submit" class="btn btn-primary full-width">Accedi</button>
+      </form>
+
+      <div class="auth-switch-box">
+        <span class="muted small">Non hai ancora un account?</span>
+        <button id="open-signup-view-btn" type="button" class="btn btn-accent-soft full-width">Crea account</button>
+      </div>
+    </section>
+
+    <!-- Vista 2: Creazione Account (separata) -->
+    <section id="auth-signup-view" class="card auth-card hidden" aria-labelledby="signup-title">
+      <div class="auth-subnav">
+        <button id="back-to-login-btn" type="button" class="btn-back-link">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+          <span>Accedi</span>
+        </button>
+      </div>
+
+      <header class="brand-row">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M20 21a8 8 0 0 0-16 0" />
+          </svg>
+        </span>
+        <div>
+          <h1 id="signup-title">Crea account</h1>
+          <p class="muted small-reset">Inserisci i tuoi dati per registrarti.</p>
+        </div>
+      </header>
+
+      <form id="email-signup-form" class="stack">
+        <label class="field">
           <span>Nome utente <span class="muted">(mostrato sulla lista)</span></span>
-          <input id="signup-name-input" type="text" list="family-name-suggestions" autocomplete="name" placeholder="Es. Antonio, Axel, Immacolata, Simone" />
+          <input id="signup-name-input" type="text" list="family-name-suggestions" autocomplete="name" placeholder="Es. Antonio, Axel, Immacolata, Simone" enterkeyhint="next" required />
           <datalist id="family-name-suggestions">
             <option value="Antonio"></option>
             <option value="Axel"></option>
@@ -56,17 +102,46 @@
         </label>
         <label class="field">
           <span>Email</span>
-          <input id="email-input" type="email" autocomplete="email" inputmode="email" enterkeyhint="next" required />
+          <input id="signup-email-input" type="email" autocomplete="email" inputmode="email" enterkeyhint="next" required />
         </label>
         <label class="field">
-          <span>Password</span>
-          <input id="password-input" type="password" autocomplete="current-password" minlength="6" enterkeyhint="go" required />
+          <span>Password <span class="muted">(minimo 6 caratteri)</span></span>
+          <input id="signup-password-input" type="password" autocomplete="new-password" minlength="6" enterkeyhint="go" required />
         </label>
-        <div class="row gap-sm">
-          <button id="email-signin-btn" type="submit" class="btn btn-primary flex-1">Accedi</button>
-          <button id="email-signup-btn" type="button" class="btn btn-accent-soft flex-1">Crea account</button>
+        <button id="email-signup-submit-btn" type="submit" class="btn btn-primary full-width">Crea account</button>
+      </form>
+    </section>
+
+    <!-- Vista 3: Recupero Password (separata) -->
+    <section id="auth-reset-view" class="card auth-card hidden" aria-labelledby="reset-title">
+      <div class="auth-subnav">
+        <button id="reset-back-to-login-btn" type="button" class="btn-back-link">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+          <span>Accedi</span>
+        </button>
+      </div>
+
+      <header class="brand-row">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+        </span>
+        <div>
+          <h1 id="reset-title">Recupera password</h1>
+          <p class="muted small-reset">Ti invieremo un link per impostarne una nuova.</p>
         </div>
-        <button id="reset-password-btn" type="button" class="link-btn">Password dimenticata?</button>
+      </header>
+
+      <form id="password-reset-form" class="stack">
+        <label class="field">
+          <span>Email</span>
+          <input id="reset-email-input" type="email" autocomplete="email" inputmode="email" enterkeyhint="go" required />
+        </label>
+        <button id="reset-password-submit-btn" type="submit" class="btn btn-primary full-width">Invia link di ripristino</button>
       </form>
     </section>
   </main>
@@ -103,9 +178,7 @@
     </header>
 
     <div class="workspace">
-      <!-- Barra Aggiunta Rapida:
-           - Su iPhone (< 640px): si apre come pop-up sheet dal pulsante inferiore "+ Aggiungi prodotto"
-           - Su Tablet/PC (>= 640px): pannello sempre visibile -->
+      <!-- Barra Aggiunta Rapida -->
       <aside id="composer-dock" class="composer-dock" aria-label="Nuovo articolo">
         <div id="composer-backdrop" class="composer-backdrop" aria-hidden="true"></div>
         <div class="composer-sheet-card">
@@ -154,14 +227,14 @@
                 <div id="item-category-picker" class="apple-picker" data-for="item-category-select"></div>
               </div>
 
-              <!-- Sottocategoria (dipendente dalla categoria selezionata) -->
+              <!-- Sottocategoria -->
               <div class="field meta-sub">
                 <span class="micro-label">Sottocategoria</span>
                 <select id="item-subcategory-select" class="sr-only" tabindex="-1" aria-hidden="true"></select>
                 <div id="item-subcategory-picker" class="apple-picker" data-for="item-subcategory-select"></div>
               </div>
 
-              <!-- Macro-categoria Peso / Volume con campi e unità separati -->
+              <!-- Macro-categoria Peso / Volume -->
               <div class="field meta-measure-macro">
                 <span class="micro-label">Peso / Volume</span>
                 <div class="measure-split-grid">
@@ -183,7 +256,7 @@
       </aside>
 
       <main id="main-content" class="container stack-lg">
-        <!-- Collegamento famiglia, se l'utente non ne ha una -->
+        <!-- Collegamento famiglia -->
         <section id="join-family-card" class="card stack hidden">
           <h2>Collega alla famiglia</h2>
           <p class="muted">Inserisci il codice invito oppure crea un nuovo nucleo familiare.</p>
@@ -195,7 +268,7 @@
           <button id="create-family-btn" type="button" class="btn btn-secondary">Crea nuova famiglia</button>
         </section>
 
-        <!-- Barra Filtro Categorie (Pulsante Menu Apple HIG + Gestione Categorie) -->
+        <!-- Barra Filtro Categorie -->
         <section id="category-filter-section" class="filter-toolbar" aria-label="Filtra per categoria">
           <div class="filter-picker-wrap">
             <select id="category-filter-select" class="sr-only" tabindex="-1" aria-hidden="true"></select>
@@ -244,7 +317,7 @@
       </main>
     </div>
 
-    <!-- Pulsante fisso inferiore solo su smartphone (< 640px) per aprire il pop-up di inserimento -->
+    <!-- Pulsante fisso inferiore solo su smartphone (< 640px) -->
     <div id="mobile-add-bar" class="mobile-add-bar">
       <button id="mobile-open-add-btn" type="button" class="btn btn-primary mobile-add-trigger">
         <svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
@@ -281,6 +354,14 @@
             <button id="copy-code-btn" type="button" class="btn btn-ghost btn-sm">Copia</button>
           </div>
           <button id="regenerate-code-btn" type="button" class="btn btn-secondary">Rigenera codice</button>
+        </div>
+
+        <div id="notifications-box" class="code-box stack-sm">
+          <span class="micro-label">Notifiche aggiunta prodotti</span>
+          <div class="row spread align-center gap-sm">
+            <span id="notifications-status-text" class="muted small-reset">Avvisa quando viene aggiunto un prodotto.</span>
+            <button id="toggle-notifications-btn" type="button" class="btn btn-secondary btn-sm">Attiva</button>
+          </div>
         </div>
 
         <hr class="sep" />
@@ -340,7 +421,6 @@
             </div>
           </div>
 
-          <!-- Macro-categoria Peso / Volume con campi e unità separati -->
           <div class="field">
             <span class="micro-label">Peso / Volume</span>
             <div class="measure-split-grid">

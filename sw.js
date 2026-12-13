@@ -1,4 +1,4 @@
-const CACHE_NAME = "spesa-famiglia-v13";
+const CACHE_NAME = "fai-la-spesa-v1";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -28,6 +28,18 @@ self.addEventListener("activate", (event) => {
     )
   );
   self.clients.claim();
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ("focus" in client) return client.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow("./");
+    })
+  );
 });
 
 self.addEventListener("fetch", (event) => {

@@ -1,7 +1,4 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getAuth,
-  onAuthStateChanged,
   GoogleAuthProvider,
   signInWithPopup,
   signInWithRedirect,
@@ -9,113 +6,100 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
+  updateProfile,
   signOut,
-  deleteUser
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  deleteUser,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import {
-  getFirestore,
-  collection,
   doc,
   getDoc,
-  getDocs,
   setDoc,
   updateDoc,
   deleteDoc,
-  writeBatch,
   serverTimestamp
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { firebaseConfig } from "./firebase-config.js";
+} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { auth, db } from "./firebase-config.js";
 import { leaveFamily } from "./family.js";
 
-const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
-export const db = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
 
-function isStandaloneOrMobile() {
-  return (
-    window.matchMedia("(display-mode: standalone)").matches ||
-    window.navigator.standalone === true ||
-    /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
-  );
-}
-
-export function watchAuth(callback) {
-  return onAuthStateChanged(auth, callback);
-}
+export const watchAuth = (callback) => onAuthStateChanged(auth, callback);
 
 export async function loginWithGoogle() {
-  if (isStandaloneOrMobile()) {
+  const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  if (isMobile || isStandalone) {
     return signInWithRedirect(auth, googleProvider);
   }
   return signInWithPopup(auth, googleProvider);
 }
 
-export async function completeGoogleRedirect() {
-  return getRedirectResult(auth);
+export const completeGoogleRedirect = () => getRedirectResult(auth);
+export const loginEmail = (email, password) => signInWithEmailAndPassword(auth, email.trim(), password);
+
+export async function registerEmail(email, password, displayName) {
+  const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+  const cleanName = (displayName || "").trim();
+  if (cleanName) {
+    await updateProfile(cred.user, { displayName: cleanName }).catch(() => {});
+  }
+  return cred;
 }
 
-export async function loginEmail(email, password) {
-  return signInWithEmailAndPassword(auth, email.trim(), password);
-}
-
-export async function registerEmail(email, password) {
-  return createUserWithEmailAndPassword(auth, email.trim(), password);
-}
-
-export async function resetPassword(email) {
+export function resetPassword(email) {
+  auth.languageCode = "it";
   return sendPasswordResetEmail(auth, email.trim());
 }
 
-export async function logoutUser() {
-  return signOut(auth);
-}
+export const logoutUser = () => signOut(auth);
 
 export async function ensureUserProfile(user, preferredName = "") {
-  const ref = doc(db, "users", user.uid);
-  const snap = await getDoc(ref);
-  const cleanPreferred = preferredName.trim();
+  const userRef = doc(db, "users", user.uid);
+  const snap = await getDoc(userRef);
+
+  const cleanPreferred = (preferredName || "").trim();
+  if (cleanPreferred && user.displayName !== cleanPreferred) {
+    await updateProfile(user, { displayName: cleanPreferred }).catch(() => {});
+  }
+
+  const fallbackName =
+    cleanPreferred || user.displayName || user.email?.split("@")[0] || "Membro famiglia";
 
   if (!snap.exists()) {
     const profile = {
+      displayName: fallbackName,
       email: user.email || "",
-      displayName: cleanPreferred || user.displayName || user.email?.split("@")[0] || "Membro",
       familyId: null,
       createdAt: serverTimestamp()
     };
-    await setDoc(ref, profile);
-    return profile;
+    await setDoc(userRef, profile);
+    return { id: user.uid, ...profile };
   }
 
   const existing = snap.data();
   if (cleanPreferred && existing.displayName !== cleanPreferred) {
-    await updateDoc(ref, { displayName: cleanPreferred });
-    return { ...existing, displayName: cleanPreferred };
+    await updateDoc(userRef, { displayName: cleanPreferred });
+    existing.displayName = cleanPreferred;
   }
-  return existing;
+
+  return { id: snap.id, ...existing };
 }
 
 export async function updateDisplayName(uid, displayName) {
   const clean = displayName.trim();
-  if (!clean) return;
+  if (!clean) throw new Error("Inserisci un nome valido.");
   await updateDoc(doc(db, "users", uid), { displayName: clean });
+  if (auth.currentUser) {
+    await updateProfile(auth.currentUser, { displayName: clean }).catch(() => {});
+  }
 }
 
 export async function deleteAccount(user, familyId) {
-  const current = auth.currentUser || user;
-  if (!current) throw new Error("Nessun utente autenticato.");
-
-  const personalSnap = await getDocs(collection(db, "personalLists", current.uid, "items"));
-  if (!personalSnap.empty) {
-    const batch = writeBatch(db);
-    personalSnap.docs.forEach((d) => batch.delete(d.ref));
-    await batch.commit();
-  }
-
+  if (!user) throw new Error("Utente non autenticato.");
   if (familyId) {
-    await leaveFamily(familyId, current.uid);
+    await leaveFamily(familyId, user.uid).catch(() => {});
   }
-
-  await deleteDoc(doc(db, "users", current.uid));
-  await deleteUser(current);
+  await deleteDoc(doc(db, "users", user.uid)).catch(() => {});
+  await deleteUser(user);
 }
