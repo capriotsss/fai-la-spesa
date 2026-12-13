@@ -1,3 +1,5 @@
+import { normalizePositiveInt } from "./lists.js";
+
 const el = (id) => document.getElementById(id);
 
 export const WEIGHT_UNITS = [
@@ -45,66 +47,53 @@ export function ensureAppleTouchIcon() {
   const link = el("apple-touch-icon-link");
   if (!link) return;
 
-  const drawIconDataUrl = (size) => {
-    const canvas = document.createElement("canvas");
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = 180;
+  canvas.height = 180;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
 
-    const grad = ctx.createLinearGradient(0, 0, size, size);
-    grad.addColorStop(0, "#229965");
-    grad.addColorStop(1, "#135d3c");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, size, size);
+  const grad = ctx.createLinearGradient(0, 0, 180, 180);
+  grad.addColorStop(0, "#229965");
+  grad.addColorStop(1, "#135d3c");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 180, 180);
 
-    const s = size / 64;
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 3.8 * s;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
+  const s = 180 / 64;
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 3.8 * s;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
 
-    ctx.beginPath();
-    ctx.moveTo(15 * s, 19 * s);
-    ctx.lineTo(20.5 * s, 19 * s);
-    ctx.lineTo(25.3 * s, 40.5 * s);
-    ctx.quadraticCurveTo(25.8 * s, 42.45 * s, 27.74 * s, 42.45 * s);
-    ctx.lineTo(45.14 * s, 42.45 * s);
-    ctx.quadraticCurveTo(47.0 * s, 42.45 * s, 47.55 * s, 40.6 * s);
-    ctx.lineTo(51 * s, 26 * s);
-    ctx.lineTo(22.5 * s, 26 * s);
-    ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(15 * s, 19 * s);
+  ctx.lineTo(20.5 * s, 19 * s);
+  ctx.lineTo(25.3 * s, 40.5 * s);
+  ctx.quadraticCurveTo(25.8 * s, 42.45 * s, 27.74 * s, 42.45 * s);
+  ctx.lineTo(45.14 * s, 42.45 * s);
+  ctx.quadraticCurveTo(47.0 * s, 42.45 * s, 47.55 * s, 40.6 * s);
+  ctx.lineTo(51 * s, 26 * s);
+  ctx.lineTo(22.5 * s, 26 * s);
+  ctx.stroke();
 
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.arc(28 * s, 49.5 * s, 3.2 * s, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(44 * s, 49.5 * s, 3.2 * s, 0, Math.PI * 2);
-    ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(28 * s, 49.5 * s, 3.2 * s, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(44 * s, 49.5 * s, 3.2 * s, 0, Math.PI * 2);
+  ctx.fill();
 
-    ctx.strokeStyle = "#a7f3d0";
-    ctx.lineWidth = 3.2 * s;
-    ctx.beginPath();
-    ctx.moveTo(32 * s, 33.5 * s);
-    ctx.lineTo(35.2 * s, 36.7 * s);
-    ctx.lineTo(41.5 * s, 30 * s);
-    ctx.stroke();
+  ctx.strokeStyle = "#a7f3d0";
+  ctx.lineWidth = 3.2 * s;
+  ctx.beginPath();
+  ctx.moveTo(32 * s, 33.5 * s);
+  ctx.lineTo(35.2 * s, 36.7 * s);
+  ctx.lineTo(41.5 * s, 30 * s);
+  ctx.stroke();
 
-    return canvas.toDataURL("image/png");
-  };
-
-  fetch(link.href, { method: "HEAD" })
-    .then((res) => {
-      if (!res.ok) {
-        const dataUrl = drawIconDataUrl(180);
-        if (dataUrl) link.href = dataUrl;
-      }
-    })
-    .catch(() => {
-      const dataUrl = drawIconDataUrl(180);
-      if (dataUrl) link.href = dataUrl;
-    });
+  const dataUrl = canvas.toDataURL("image/png");
+  if (dataUrl) link.href = dataUrl;
 }
 
 export function setAuthMode(mode = "login") {
@@ -332,16 +321,14 @@ export function initSteppers() {
       const min = parseInt(input.min, 10) || 1;
       const max = parseInt(input.max, 10) || 999;
       const current = parseInt(input.value, 10) || 1;
-      const next = Math.max(min, Math.min(max, current + step));
-      input.value = String(next);
+      input.value = String(Math.max(min, Math.min(max, current + step)));
       triggerHaptic(6);
     });
   });
 
   document.querySelectorAll(".stepper-value").forEach((input) => {
     input.addEventListener("blur", () => {
-      const val = parseInt(input.value, 10);
-      input.value = String(Number.isFinite(val) && val >= 1 ? Math.min(999, val) : 1);
+      input.value = String(normalizePositiveInt(input.value));
     });
   });
 }

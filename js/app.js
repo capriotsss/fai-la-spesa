@@ -52,7 +52,7 @@ let state = {
   personalItems: [],
   knownFamilyIds: null,
   knownPersonalIds: null,
-  localAddedNames: [],
+  localAddedIds: new Set(),
   editingItemId: null,
   pendingName: "",
   isDeletingAccount: false,
@@ -108,8 +108,8 @@ async function sendItemAddedNotification(targetScope, item) {
 
   const options = {
     body,
-    icon: "./icons/icon-192.png",
-    badge: "./icons/icon-192.png",
+    icon: "./icons/app-icon.svg",
+    badge: "./icons/app-icon.svg",
     tag: `new-item-${targetScope}-${item.id}`,
     renotify: true
   };
@@ -128,24 +128,6 @@ async function sendItemAddedNotification(targetScope, item) {
   }
 }
 
-function trackLocalAddition(name) {
-  const normalized = String(name || "").trim().toLowerCase();
-  if (!normalized) return;
-  state.localAddedNames.push({ name: normalized, at: Date.now() });
-}
-
-function consumeLocalAddition(name) {
-  const now = Date.now();
-  const normalized = String(name || "").trim().toLowerCase();
-  state.localAddedNames = state.localAddedNames.filter((entry) => now - entry.at < 8000);
-  const idx = state.localAddedNames.findIndex((entry) => entry.name === normalized);
-  if (idx !== -1) {
-    state.localAddedNames.splice(idx, 1);
-    return true;
-  }
-  return false;
-}
-
 function handleIncomingItems(targetScope, items) {
   const knownKey = targetScope === "family" ? "knownFamilyIds" : "knownPersonalIds";
   const itemsKey = targetScope === "family" ? "familyItems" : "personalItems";
@@ -159,12 +141,10 @@ function handleIncomingItems(targetScope, items) {
     const nextKnown = new Set();
     for (const item of items) {
       nextKnown.add(item.id);
-      if (!prevKnown.has(item.id) && !item.checked) {
-        const isLocalAction = consumeLocalAddition(item.name);
-        if (!isLocalAction) {
-          sendItemAddedNotification(targetScope, item);
-        }
+      if (!prevKnown.has(item.id) && !item.checked && !state.localAddedIds.has(item.id)) {
+        sendItemAddedNotification(targetScope, item);
       }
+      state.localAddedIds.delete(item.id);
     }
     state[knownKey] = nextKnown;
   }
@@ -329,7 +309,7 @@ async function syncSession(user) {
     state.personalItems = [];
     state.knownFamilyIds = null;
     state.knownPersonalIds = null;
-    state.localAddedNames = [];
+    state.localAddedIds = new Set();
     state.isDeletingAccount = false;
     deleteAccountHoldCtrl?.reset();
     setAuthVisible(true);
@@ -489,17 +469,14 @@ function bindEvents() {
     const volumeEl = document.getElementById("item-volume-input");
     const volumeUnitEl = document.getElementById("item-volume-unit-select");
 
-    const itemName = nameEl.value;
-    trackLocalAddition(itemName);
-
     try {
-      await addListItem(
+      const createdId = await addListItem(
         state.scope,
         state.user.uid,
         state.family?.id,
         state.profile.displayName,
         {
-          name: itemName,
+          name: nameEl.value,
           count: countEl.value,
           weight: weightEl.value,
           weightUnit: weightUnitEl.value,
@@ -507,6 +484,7 @@ function bindEvents() {
           volumeUnit: volumeUnitEl.value
         }
       );
+      if (createdId) state.localAddedIds.add(createdId);
       triggerHaptic(10);
       nameEl.value = "";
       countEl.value = "1";
@@ -516,7 +494,6 @@ function bindEvents() {
       navigateToView("list");
       showBanner("Prodotto aggiunto alla lista.");
     } catch (err) {
-      consumeLocalAddition(itemName);
       showBanner(err.message);
     }
   });

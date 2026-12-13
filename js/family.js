@@ -6,6 +6,7 @@ import {
   getDocs,
   query,
   where,
+  limit,
   addDoc,
   updateDoc,
   serverTimestamp
@@ -13,10 +14,9 @@ import {
 
 function generateInviteCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let suffix = "";
-  for (let i = 0; i < 4; i++) {
-    suffix += chars[Math.floor(Math.random() * chars.length)];
-  }
+  const bytes = new Uint8Array(4);
+  crypto.getRandomValues(bytes);
+  const suffix = Array.from(bytes, (b) => chars[b % chars.length]).join("");
   return `CASA-${suffix}`;
 }
 
@@ -42,7 +42,7 @@ export async function joinFamilyByCode(uid, rawCode) {
   const code = String(rawCode || "").trim().toUpperCase();
   if (!code) throw new Error("Inserisci un codice invito.");
 
-  const q = query(collection(db, "families"), where("inviteCode", "==", code));
+  const q = query(collection(db, "families"), where("inviteCode", "==", code), limit(1));
   const snap = await getDocs(q);
   if (snap.empty) {
     throw new Error("Codice invito non valido o inesistente.");

@@ -1,4 +1,4 @@
-const CACHE_NAME = "failaspesa-v2026-12-13-bottom-add";
+const CACHE_NAME = "failaspesa-v2026-12-13-fix1";
 const ASSETS = [
   "./",
   "./index.html",
@@ -16,7 +16,9 @@ const ASSETS = [
 self.addEventListener("install", (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(() => {})
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(ASSETS.map((url) => cache.add(url)))
+    )
   );
 });
 

@@ -123,11 +123,14 @@ export async function deleteAccount(user, familyId) {
   if (!user) return;
   const uid = user.uid;
 
-  const personalItemsSnap = await getDocs(collection(db, "users", uid, "items"));
-  if (!personalItemsSnap.empty) {
+  // Verifica prima i permessi di eliminazione Auth (può lanciare auth/requires-recent-login)
+  await deleteUser(user);
+
+  const personalItemsSnap = await getDocs(collection(db, "users", uid, "items")).catch(() => null);
+  if (personalItemsSnap && !personalItemsSnap.empty) {
     const batch = writeBatch(db);
     personalItemsSnap.forEach((d) => batch.delete(d.ref));
-    await batch.commit();
+    await batch.commit().catch(() => {});
   }
 
   if (familyId) {
@@ -138,5 +141,4 @@ export async function deleteAccount(user, familyId) {
   }
 
   await deleteDoc(doc(db, "users", uid)).catch(() => {});
-  await deleteUser(user);
 }
