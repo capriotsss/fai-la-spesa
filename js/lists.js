@@ -20,6 +20,37 @@ function itemsCollectionRef(scope, uid, familyId) {
   return collection(db, "personalLists", uid, "items");
 }
 
+function parsePositiveNumber(raw) {
+  const clean = String(raw ?? "").trim().replace(",", ".");
+  const parsed = parseFloat(clean);
+  return Number.isFinite(parsed) && parsed > 0 ? clean : "";
+}
+
+function normalizeQuantities({ count, weight, weightUnit, volume, volumeUnit }) {
+  const parsedCount = parseInt(count, 10);
+  const safeCount = Number.isFinite(parsedCount) && parsedCount >= 1 ? parsedCount : 1;
+
+  const safeWeight = parsePositiveNumber(weight);
+  const safeWeightUnit = safeWeight ? String(weightUnit || "g").trim() : "";
+
+  const safeVolume = parsePositiveNumber(volume);
+  const safeVolumeUnit = safeVolume ? String(volumeUnit || "ml").trim() : "";
+
+  const parts = [];
+  if (safeCount > 1) parts.push(`${safeCount} pz`);
+  if (safeWeight) parts.push(`${safeWeight} ${safeWeightUnit}`.trim());
+  if (safeVolume) parts.push(`${safeVolume} ${safeVolumeUnit}`.trim());
+
+  return {
+    count: safeCount,
+    weight: safeWeight,
+    weightUnit: safeWeightUnit,
+    volume: safeVolume,
+    volumeUnit: safeVolumeUnit,
+    quantity: parts.join(" · ")
+  };
+}
+
 export function subscribeItems(scope, uid, familyId, onData, onError) {
   const colRef = itemsCollectionRef(scope, uid, familyId);
   if (!colRef) {
@@ -42,20 +73,44 @@ export async function addListItem(
   uid,
   familyId,
   authorName,
-  { name, quantity, category, subcategory }
+  { name, count, weight, weightUnit, volume, volumeUnit, category, subcategory }
 ) {
   const colRef = itemsCollectionRef(scope, uid, familyId);
   const cleanName = name.trim();
   if (!colRef || !cleanName) return;
 
+  const qtyFields = normalizeQuantities({ count, weight, weightUnit, volume, volumeUnit });
+
   await addDoc(colRef, {
     name: cleanName,
-    quantity: (quantity || "").trim(),
+    ...qtyFields,
     category: category || "pantry",
     subcategory: subcategory || "",
     checked: false,
     addedBy: authorName || "Membro",
     createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  });
+}
+
+export async function updateListItem(
+  scope,
+  uid,
+  familyId,
+  itemId,
+  { name, count, weight, weightUnit, volume, volumeUnit, category, subcategory }
+) {
+  const colRef = itemsCollectionRef(scope, uid, familyId);
+  const cleanName = name.trim();
+  if (!colRef || !itemId || !cleanName) throw new Error("Inserisci il nome del prodotto.");
+
+  const qtyFields = normalizeQuantities({ count, weight, weightUnit, volume, volumeUnit });
+
+  await updateDoc(doc(colRef, itemId), {
+    name: cleanName,
+    ...qtyFields,
+    category: category || "pantry",
+    subcategory: subcategory || "",
     updatedAt: serverTimestamp()
   });
 }

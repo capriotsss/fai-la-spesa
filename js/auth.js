@@ -9,17 +9,23 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
-  signOut
+  signOut,
+  deleteUser
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore,
+  collection,
   doc,
   getDoc,
+  getDocs,
   setDoc,
   updateDoc,
+  deleteDoc,
+  writeBatch,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
+import { leaveFamily } from "./family.js";
 
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
@@ -93,4 +99,23 @@ export async function updateDisplayName(uid, displayName) {
   const clean = displayName.trim();
   if (!clean) return;
   await updateDoc(doc(db, "users", uid), { displayName: clean });
+}
+
+export async function deleteAccount(user, familyId) {
+  const current = auth.currentUser || user;
+  if (!current) throw new Error("Nessun utente autenticato.");
+
+  const personalSnap = await getDocs(collection(db, "personalLists", current.uid, "items"));
+  if (!personalSnap.empty) {
+    const batch = writeBatch(db);
+    personalSnap.docs.forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+  }
+
+  if (familyId) {
+    await leaveFamily(familyId, current.uid);
+  }
+
+  await deleteDoc(doc(db, "users", current.uid));
+  await deleteUser(current);
 }

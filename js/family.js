@@ -5,6 +5,7 @@ import {
   getDocs,
   setDoc,
   updateDoc,
+  deleteDoc,
   query,
   where,
   limit,
@@ -79,4 +80,19 @@ export async function regenerateInviteCode(familyId) {
   const inviteCode = await generateUniqueCode();
   await updateDoc(doc(db, "families", familyId), { inviteCode });
   return inviteCode;
+}
+
+export async function leaveFamily(familyId, uid) {
+  if (!familyId || !uid) return;
+  const ref = doc(db, "families", familyId);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return;
+
+  const members = Array.isArray(snap.data().members) ? snap.data().members : [];
+  const remaining = members.filter((m) => m !== uid);
+  if (remaining.length === 0) {
+    await deleteDoc(ref);
+  } else {
+    await updateDoc(ref, { members: remaining });
+  }
 }

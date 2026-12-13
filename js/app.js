@@ -7,7 +7,8 @@ import {
   resetPassword,
   logoutUser,
   ensureUserProfile,
-  updateDisplayName
+  updateDisplayName,
+  deleteAccount
 } from "./auth.js";
 import {
   createFamilyGroup,
@@ -18,19 +19,33 @@ import {
 import {
   subscribeItems,
   addListItem,
+  updateListItem,
   toggleListItem,
   deleteListItem,
   clearCheckedItems
 } from "./lists.js";
+import { DEFAULT_CATEGORIES } from "./categories.js";
+import {
+  subscribeCategories,
+  saveCategory,
+  deleteCategory
+} from "./taxonomy.js";
 import {
   showBanner,
   setAuthVisible,
-  setSheetOpen,
+  setSheetState,
+  closeAllSheets,
   trapSheetFocus,
-  initCategorySelectors,
+  initSheetGestures,
+  initSteppers,
+  initMeasureUnitSelects,
+  triggerHaptic,
+  populateCategorySelects,
+  bindCategorySelectorPair,
   renderCategoryFilter,
   renderHeader,
-  renderLists
+  renderLists,
+  renderCategoryManager
 } from "./ui.js";
 
 // shortcut: stato in memoria semplice senza store esterno; sufficiente per 2 liste e 4 utenti.
@@ -40,16 +55,72 @@ let state = {
   family: null,
   scope: "family",
   categoryFilter: "all",
+  categories: DEFAULT_CATEGORIES,
   items: [],
+  editingItemId: null,
+  editingCatId: null,
   pendingName: "",
-  unsubscribe: null
+  unsubscribeItems: null,
+  unsubscribeCats: null
 };
 
+function parseSubcategories(raw) {
+  return raw
+    .split(/[\n,]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function openEditItemSheet(item) {
+  state.editingItemId = item.id;
+  document.getElementById("edit-item-name").value = item.name || "";
+
+  const parsedCount = parseInt(item.count, 10);
+  document.getElementById("edit-item-count").value =
+    Number.isFinite(parsedCount) && parsedCount >= 1 ? String(parsedCount) : "1";
+
+  let weightVal = item.weight || "";
+  let weightUnit = item.weightUnit || "g";
+  let volumeVal = item.volume || "";
+  let volumeUnit = item.volumeUnit || "L";
+
+  if (!weightVal && !volumeVal && item.amount) {
+    if (["ml", "cl", "L"].includes(item.unit)) {
+      volumeVal = item.amount;
+      volumeUnit = item.unit;
+    } else {
+      weightVal = item.amount;
+      weightUnit = ["g", "kg", "etti"].includes(item.unit) ? item.unit : "g";
+    }
+  }
+
+  document.getElementById("edit-item-weight").value = weightVal;
+  document.getElementById("edit-item-volume").value = volumeVal;
+
+  initMeasureUnitSelects({
+    addWeightUnit: document.getElementById("item-weight-unit-select").value,
+    addVolumeUnit: document.getElementById("item-volume-unit-select").value,
+    editWeightUnit: weightUnit,
+    editVolumeUnit: volumeUnit
+  });
+
+  populateCategorySelects(
+    "edit-item-category",
+    "edit-item-subcategory",
+    state.categories,
+    item.category,
+    item.subcategory
+  );
+  setSheetState("edit-item-sheet", true);
+}
+
 function paintLists() {
-  renderLists(state.items, state.scope, state.categoryFilter, {
+  renderCategoryFilter(state.categories, state.categoryFilter, state.items, setCategoryFilter);
+  renderLists(state.items, state.scope, state.categoryFilter, state.categories, {
     onToggle: (item) =>
       toggleListItem(state.scope, state.user.uid, state.family?.id, item.id, !item.checked)
         .catch((e) => showBanner(e.message)),
+    onEdit: (item) => openEditItemSheet(item),
     onDelete: (item) =>
       deleteListItem(state.scope, state.user.uid, state.family?.id, item.id)
         .catch((e) => showBanner(e.message))
@@ -58,17 +129,71 @@ function paintLists() {
 
 function setCategoryFilter(nextFilter) {
   state.categoryFilter = nextFilter;
-  renderCategoryFilter(state.categoryFilter, setCategoryFilter);
   paintLists();
 }
 
+function resetCategoryForm() {
+  state.editingCatId = null;
+  document.getElementById("cat-label-input").value = "";
+  document.getElementById("cat-subs-input").value = "";
+  document.getElementById("save-cat-btn").textContent = "Salva categoria";
+}
+
+function refreshCategoryViews() {
+  if (
+    state.categoryFilter !== "all" &&
+    !state.categories.some((c) => c.id === state.categoryFilter)
+  ) {
+    state.categoryFilter = "all";
+  }
+  const currentCat = document.getElementById("item-category-select")?.value;
+  const currentSub = document.getElementById("item-subcategory-select")?.value;
+  populateCategorySelects("item-category-select", "item-subcategory-select", state.categories, currentCat, currentSub);
+
+  renderCategoryManager(state.categories, {
+    onEditCat: (cat) => {
+      state.editingCatId = cat.id;
+      document.getElementById("cat-label-input").value = cat.label || "";
+      document.getElementById("cat-subs-input").value = (cat.subcategories || []).join(", ");
+      document.getElementById("save-cat-btn").textContent = "Aggiorna categoria";
+    },
+    onDeleteCat: async (cat) => {
+      try {
+        await deleteCategory(state.family?.id, cat.id, state.items);
+        if (state.editingCatId === cat.id) resetCategoryForm();
+        showBanner("Categoria eliminata.");
+      } catch (err) {
+        showBanner(err.message);
+      }
+    }
+  });
+  paintLists();
+}
+
+function resubscribeCategories() {
+  state.unsubscribeCats?.();
+  if (!state.family?.id) {
+    state.categories = DEFAULT_CATEGORIES;
+    refreshCategoryViews();
+    return;
+  }
+  state.unsubscribeCats = subscribeCategories(
+    state.family.id,
+    (cats) => {
+      state.categories = cats;
+      refreshCategoryViews();
+    },
+    (err) => showBanner(err.message || "Errore caricamento categorie.")
+  );
+}
+
 function resubscribe() {
-  state.unsubscribe?.();
+  state.unsubscribeItems?.();
   if (!state.user || !state.profile) return;
   renderHeader(state.scope, state.profile, state.family);
-  renderCategoryFilter(state.categoryFilter, setCategoryFilter);
+  renderCategoryFilter(state.categories, state.categoryFilter, state.items, setCategoryFilter);
 
-  state.unsubscribe = subscribeItems(
+  state.unsubscribeItems = subscribeItems(
     state.scope,
     state.user.uid,
     state.family?.id || null,
@@ -81,13 +206,17 @@ function resubscribe() {
 }
 
 async function syncSession(user) {
-  state.unsubscribe?.();
-  state.unsubscribe = null;
+  state.unsubscribeItems?.();
+  state.unsubscribeCats?.();
+  state.unsubscribeItems = null;
+  state.unsubscribeCats = null;
+
   if (!user) {
     state.user = null;
     state.profile = null;
     state.family = null;
-    setSheetOpen(false);
+    state.categories = DEFAULT_CATEGORIES;
+    closeAllSheets();
     setAuthVisible(true);
     return;
   }
@@ -97,6 +226,7 @@ async function syncSession(user) {
     state.pendingName = "";
     state.family = await getFamily(state.profile.familyId);
     setAuthVisible(false);
+    resubscribeCategories();
     resubscribe();
   } catch (err) {
     showBanner(err.message || "Errore durante il caricamento del profilo.");
@@ -104,7 +234,12 @@ async function syncSession(user) {
 }
 
 function bindEvents() {
-  initCategorySelectors();
+  initSteppers();
+  initMeasureUnitSelects();
+  initSheetGestures();
+  populateCategorySelects("item-category-select", "item-subcategory-select", state.categories);
+  bindCategorySelectorPair("item-category-select", "item-subcategory-select", () => state.categories);
+  bindCategorySelectorPair("edit-item-category", "edit-item-subcategory", () => state.categories);
 
   document.getElementById("google-login-btn").addEventListener("click", () => {
     state.pendingName = document.getElementById("signup-name-input").value;
@@ -137,17 +272,26 @@ function bindEvents() {
 
   document.querySelectorAll(".seg-btn").forEach((btn) =>
     btn.addEventListener("click", () => {
-      state.scope = btn.dataset.list || "family";
-      resubscribe();
+      const nextScope = btn.dataset.list || "family";
+      if (state.scope !== nextScope) {
+        triggerHaptic(8);
+        state.scope = nextScope;
+        resubscribe();
+      }
     })
   );
 
   document.getElementById("add-item-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const nameEl = document.getElementById("item-name-input");
-    const qtyEl = document.getElementById("item-qty-input");
+    const countEl = document.getElementById("item-count-input");
+    const weightEl = document.getElementById("item-weight-input");
+    const weightUnitEl = document.getElementById("item-weight-unit-select");
+    const volumeEl = document.getElementById("item-volume-input");
+    const volumeUnitEl = document.getElementById("item-volume-unit-select");
     const catEl = document.getElementById("item-category-select");
     const subEl = document.getElementById("item-subcategory-select");
+
     try {
       await addListItem(
         state.scope,
@@ -156,14 +300,43 @@ function bindEvents() {
         state.profile.displayName,
         {
           name: nameEl.value,
-          quantity: qtyEl.value,
+          count: countEl.value,
+          weight: weightEl.value,
+          weightUnit: weightUnitEl.value,
+          volume: volumeEl.value,
+          volumeUnit: volumeUnitEl.value,
           category: catEl.value,
           subcategory: subEl.value
         }
       );
+      triggerHaptic(10);
       nameEl.value = "";
-      qtyEl.value = "";
+      countEl.value = "1";
+      weightEl.value = "";
+      volumeEl.value = "";
       nameEl.focus();
+    } catch (err) {
+      showBanner(err.message);
+    }
+  });
+
+  document.getElementById("edit-item-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!state.editingItemId) return;
+    try {
+      await updateListItem(state.scope, state.user.uid, state.family?.id, state.editingItemId, {
+        name: document.getElementById("edit-item-name").value,
+        count: document.getElementById("edit-item-count").value,
+        weight: document.getElementById("edit-item-weight").value,
+        weightUnit: document.getElementById("edit-item-weight-unit").value,
+        volume: document.getElementById("edit-item-volume").value,
+        volumeUnit: document.getElementById("edit-item-volume-unit").value,
+        category: document.getElementById("edit-item-category").value,
+        subcategory: document.getElementById("edit-item-subcategory").value
+      });
+      state.editingItemId = null;
+      setSheetState("edit-item-sheet", false);
+      showBanner("Articolo aggiornato.");
     } catch (err) {
       showBanner(err.message);
     }
@@ -172,7 +345,10 @@ function bindEvents() {
   document.getElementById("clear-done-btn").addEventListener("click", () => {
     const checked = state.items.filter((i) => i.checked);
     clearCheckedItems(state.scope, state.user.uid, state.family?.id, checked)
-      .then(() => showBanner("Articoli presi svuotati."))
+      .then(() => {
+        triggerHaptic(12);
+        showBanner("Articoli presi svuotati.");
+      })
       .catch((err) => showBanner(err.message));
   });
 
@@ -183,6 +359,7 @@ function bindEvents() {
       const fam = await joinFamilyByCode(state.user.uid, code);
       state.profile.familyId = fam.id;
       state.family = fam;
+      resubscribeCategories();
       resubscribe();
       showBanner("Collegato alla Lista Famiglia.");
     } catch (err) {
@@ -198,6 +375,7 @@ function bindEvents() {
       const created = await createFamilyGroup(state.user.uid, state.profile.displayName);
       state.profile.familyId = created.id;
       state.family = await getFamily(created.id);
+      resubscribeCategories();
       resubscribe();
       showBanner(`Famiglia creata. Codice: ${created.inviteCode}`);
     } catch (err) {
@@ -205,12 +383,37 @@ function bindEvents() {
     }
   });
 
-  document.getElementById("open-profile-btn").addEventListener("click", () => setSheetOpen(true));
-  document.getElementById("close-profile-btn").addEventListener("click", () => setSheetOpen(false));
-  document.getElementById("profile-backdrop").addEventListener("click", () => setSheetOpen(false));
+  document.getElementById("open-profile-btn").addEventListener("click", () => setSheetState("profile-sheet", true));
+  document.getElementById("manage-categories-btn").addEventListener("click", () => {
+    resetCategoryForm();
+    setSheetState("categories-sheet", true);
+  });
+
+  document.querySelectorAll("[data-close-sheet]").forEach((node) => {
+    node.addEventListener("click", () => setSheetState(node.dataset.closeSheet, false));
+  });
+
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") setSheetOpen(false);
+    if (e.key === "Escape") closeAllSheets();
     trapSheetFocus(e);
+  });
+
+  document.getElementById("category-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!state.family?.id) return;
+    try {
+      const existing = state.categories.find((c) => c.id === state.editingCatId);
+      await saveCategory(state.family.id, {
+        id: state.editingCatId,
+        label: document.getElementById("cat-label-input").value,
+        order: existing ? existing.order : state.categories.length,
+        subcategories: parseSubcategories(document.getElementById("cat-subs-input").value)
+      });
+      resetCategoryForm();
+      showBanner("Categoria salvata.");
+    } catch (err) {
+      showBanner(err.message);
+    }
   });
 
   document.getElementById("save-name-btn").addEventListener("click", async () => {
@@ -245,8 +448,26 @@ function bindEvents() {
   });
 
   document.getElementById("sign-out-btn").addEventListener("click", () => {
-    setSheetOpen(false);
+    closeAllSheets();
     logoutUser();
+  });
+
+  document.getElementById("delete-account-btn").addEventListener("click", async () => {
+    const confirmWord = window.prompt('Digita "ELIMINA" per cancellare definitivamente il tuo account:');
+    if (confirmWord !== "ELIMINA") {
+      return showBanner("Cancellazione annullata.");
+    }
+    try {
+      await deleteAccount(state.user, state.profile?.familyId);
+      closeAllSheets();
+      showBanner("Account eliminato.");
+    } catch (err) {
+      if (err.code === "auth/requires-recent-login") {
+        showBanner("Per sicurezza rifai l'accesso, poi riprova a eliminare l'account.");
+      } else {
+        showBanner(err.message || "Errore durante l'eliminazione dell'account.");
+      }
+    }
   });
 }
 

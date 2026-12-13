@@ -1,4 +1,4 @@
-const CACHE_NAME = "spesa-famiglia-v2";
+const CACHE_NAME = "spesa-famiglia-v11";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -10,6 +10,7 @@ const STATIC_ASSETS = [
   "./js/lists.js",
   "./js/ui.js",
   "./js/categories.js",
+  "./js/taxonomy.js",
   "./js/firebase-config.js"
 ];
 
