@@ -1,5 +1,3 @@
-import { DEFAULT_CATEGORIES, getCategoryById, resolveCategoryColor } from "./categories.js";
-
 const el = (id) => document.getElementById(id);
 
 export const WEIGHT_UNITS = [
@@ -22,14 +20,6 @@ const TRASH_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" s
 const FAMILY_ICON_SVG = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
 const PERSONAL_ICON_SVG = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>`;
 const PROFILE_ICON_SVG = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>`;
-
-const CAT_ICONS = {
-  fresh: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>`,
-  pantry: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>`,
-  home: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 7v11h-5v-6H9v6H4V10l8-7Z"/></svg>`,
-  care: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5.5 8.5c2-2 4.5-2 6.5 0s4.5 2 6.5 0"/></svg>`,
-  frozen: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M4.93 7l14.14 10M19.07 7 4.93 17"/></svg>`
-};
 
 let bannerTimer = null;
 let activePickerTrigger = null;
@@ -179,7 +169,6 @@ export function setActivePageView(viewName = "list", scope = "family") {
     list: el("view-list"),
     add: el("view-add"),
     edit: el("view-edit"),
-    categories: el("view-categories"),
     profile: el("view-profile")
   };
 
@@ -372,7 +361,7 @@ export function initSteppers() {
 }
 
 /* ==========================================================================
-   Selettore Apple HIG custom (Pop-up Button + Menu traslucido 3 righe)
+   Selettore Apple HIG custom (Unità Peso / Volume)
    ========================================================================== */
 
 export function closeAppleMenu() {
@@ -442,13 +431,6 @@ function openAppleMenu(selectEl, trigger, options) {
 
     const main = document.createElement("span");
     main.className = "apple-menu-item-main";
-
-    if (opt.colorVar) {
-      const swatch = document.createElement("span");
-      swatch.className = "picker-swatch";
-      swatch.style.setProperty("--swatch-color", `var(${opt.colorVar})`);
-      main.appendChild(swatch);
-    }
 
     const lbl = document.createElement("span");
     lbl.className = "apple-menu-item-label";
@@ -546,13 +528,6 @@ export function syncApplePicker(selectId, options) {
   const main = document.createElement("span");
   main.className = "picker-trigger-main";
 
-  if (current.colorVar) {
-    const swatch = document.createElement("span");
-    swatch.className = "picker-swatch";
-    swatch.style.setProperty("--swatch-color", `var(${current.colorVar})`);
-    main.appendChild(swatch);
-  }
-
   const label = document.createElement("span");
   label.className = "picker-label";
   label.textContent = current.triggerLabel || current.value || current.label;
@@ -591,106 +566,6 @@ export function initMeasureUnitSelects({
   });
 }
 
-/* ==========================================================================
-   Popolamento Categorie & Sottocategorie Isolate per Categoria
-   ========================================================================== */
-
-export function populateCategorySelects(catSelectId, subSelectId, categories = DEFAULT_CATEGORIES, selectedCatId, selectedSub) {
-  const catSel = el(catSelectId);
-  const subSel = el(subSelectId);
-  if (!catSel || !subSel) return;
-
-  const list = categories.length ? categories : DEFAULT_CATEGORIES;
-  const prevCat = selectedCatId || catSel.value;
-
-  catSel.replaceChildren(
-    ...list.map((c) => {
-      const opt = document.createElement("option");
-      opt.value = c.id;
-      opt.textContent = c.label;
-      return opt;
-    })
-  );
-
-  catSel.value = list.some((c) => c.id === prevCat) ? prevCat : list[0].id;
-
-  const catOptions = list.map((c) => ({
-    value: c.id,
-    label: c.label,
-    triggerLabel: c.label,
-    colorVar: resolveCategoryColor(c.id || c.label)
-  }));
-  syncApplePicker(catSelectId, catOptions);
-
-  const activeCat = getCategoryById(catSel.value, list);
-  const subs = Array.isArray(activeCat.subcategories) ? activeCat.subcategories : [];
-  const subOptions = [
-    { value: "", label: "Nessuna", triggerLabel: "Nessuna" },
-    ...subs.map((sub) => ({
-      value: sub,
-      label: sub,
-      triggerLabel: sub
-    }))
-  ];
-
-  subSel.replaceChildren(
-    ...subOptions.map((opt) => {
-      const o = document.createElement("option");
-      o.value = opt.value;
-      o.textContent = opt.label;
-      return o;
-    })
-  );
-
-  subSel.value = selectedSub && subs.includes(selectedSub) ? selectedSub : "";
-  syncApplePicker(subSelectId, subOptions);
-}
-
-export function bindCategorySelectorPair(catSelectId, subSelectId, getCategories) {
-  const catSel = el(catSelectId);
-  catSel.addEventListener("change", () => {
-    populateCategorySelects(catSelectId, subSelectId, getCategories(), catSel.value, "");
-  });
-}
-
-export function renderCategoryFilter(categories, selectedCat, items = [], onSelectFilter) {
-  const sel = el("category-filter-select");
-  if (!sel) return;
-
-  const todoItems = items.filter((i) => !i.checked);
-  const filterOptions = [
-    {
-      value: "all",
-      label: `Tutte le categorie (${todoItems.length})`,
-      triggerLabel: `Filtra: Tutte (${todoItems.length})`,
-      colorVar: "--cat-all"
-    },
-    ...categories.map((cat) => {
-      const count = todoItems.filter((i) => (i.category || "pantry") === cat.id).length;
-      return {
-        value: cat.id,
-        label: `${cat.label} (${count})`,
-        triggerLabel: `Filtra: ${cat.label} (${count})`,
-        colorVar: resolveCategoryColor(cat.id || cat.label)
-      };
-    })
-  ];
-
-  sel.replaceChildren(
-    ...filterOptions.map((opt) => {
-      const o = document.createElement("option");
-      o.value = opt.value;
-      o.textContent = opt.label;
-      return o;
-    })
-  );
-
-  sel.value = filterOptions.some((o) => o.value === selectedCat) ? selectedCat : "all";
-  sel.onchange = () => onSelectFilter(sel.value);
-
-  syncApplePicker("category-filter-select", filterOptions);
-}
-
 export function renderHeader(activeTab, scope, profile, family, activeView = "list") {
   const isFamily = scope === "family";
   const isProfileTab = activeTab === "profile";
@@ -722,7 +597,6 @@ export function renderHeader(activeTab, scope, profile, family, activeView = "li
   const needsFamily = isFamily && !family;
   el("join-family-card")?.classList.toggle("hidden", !needsFamily);
   el("list-actions-bar")?.classList.toggle("hidden", needsFamily);
-  el("manage-categories-btn")?.classList.toggle("hidden", !family || !isFamily);
 
   const quickAddBtn = el("desktop-quick-add-btn");
   if (quickAddBtn) {
@@ -782,11 +656,9 @@ function formatMeasureSummary(item) {
   return parts.length ? `(${parts.join(" · ")})` : "";
 }
 
-function buildRow(item, scope, categories, { onToggle, onEdit, onDelete }) {
-  const cat = getCategoryById(item.category, categories);
+function buildRow(item, scope, { onToggle, onEdit, onDelete }) {
   const li = document.createElement("li");
   li.className = `item-row ${item.checked ? "done" : ""}`;
-  li.style.setProperty("--cat-color", `var(${cat.colorVar})`);
 
   const check = document.createElement("button");
   check.type = "button";
@@ -833,34 +705,12 @@ function buildRow(item, scope, categories, { onToggle, onEdit, onDelete }) {
 
   body.appendChild(titleRow);
 
-  const hierarchy = document.createElement("div");
-  hierarchy.className = "cat-hierarchy";
-
-  const primaryLine = document.createElement("div");
-  primaryLine.className = "cat-primary-line";
-
-  const badge = document.createElement("span");
-  badge.className = "cat-badge";
-  badge.innerHTML = `${CAT_ICONS[cat.id] || ""}<span>${cat.label}</span>`;
-  primaryLine.appendChild(badge);
-
   if (scope === "family" && item.addedBy) {
-    const meta = document.createElement("span");
+    const meta = document.createElement("div");
     meta.className = "item-meta";
     meta.textContent = `da ${item.addedBy}`;
-    primaryLine.appendChild(meta);
+    body.appendChild(meta);
   }
-
-  hierarchy.appendChild(primaryLine);
-
-  if (item.subcategory) {
-    const subBranch = document.createElement("div");
-    subBranch.className = "cat-sub-branch";
-    subBranch.innerHTML = `<span class="cat-sub-connector" aria-hidden="true"></span><span class="cat-sub-label">${item.subcategory}</span>`;
-    hierarchy.appendChild(subBranch);
-  }
-
-  body.appendChild(hierarchy);
 
   const actions = document.createElement("div");
   actions.className = "row-actions";
@@ -890,82 +740,23 @@ function buildRow(item, scope, categories, { onToggle, onEdit, onDelete }) {
   return li;
 }
 
-export function renderLists(items, scope, categoryFilter, categories, handlers) {
-  const filtered =
-    categoryFilter === "all" ? items : items.filter((i) => (i.category || "pantry") === categoryFilter);
-  const todo = filtered.filter((i) => !i.checked);
-  const done = filtered.filter((i) => i.checked);
+export function renderLists(items, scope, handlers) {
+  const todo = items.filter((i) => !i.checked);
+  const done = items.filter((i) => i.checked);
 
   el("todo-count").textContent = String(todo.length);
   el("done-count").textContent = String(done.length);
-  el("clear-done-btn").classList.toggle("hidden", items.filter((i) => i.checked).length === 0);
+  el("clear-done-btn").classList.toggle("hidden", done.length === 0);
 
   const todoList = el("todo-list");
   if (todo.length === 0) {
     const empty = document.createElement("li");
     empty.className = "empty-state";
-    empty.textContent =
-      categoryFilter === "all"
-        ? "Nessun articolo da prendere. Tocca \"Aggiungi prodotto\" per iniziare."
-        : "Nessun articolo da prendere in questa categoria.";
+    empty.textContent = "Nessun articolo da prendere. Tocca \"Aggiungi prodotto\" per iniziare.";
     todoList.replaceChildren(empty);
   } else {
-    todoList.replaceChildren(...todo.map((i) => buildRow(i, scope, categories, handlers)));
+    todoList.replaceChildren(...todo.map((i) => buildRow(i, scope, handlers)));
   }
 
-  el("done-list").replaceChildren(...done.map((i) => buildRow(i, scope, categories, handlers)));
-}
-
-export function renderCategoryManager(categories, { onEditCat, onDeleteCat }) {
-  const list = el("categories-manage-list");
-  if (!list) return;
-
-  list.replaceChildren(
-    ...categories.map((cat) => {
-      const colorVar = resolveCategoryColor(cat.id || cat.label);
-      const li = document.createElement("li");
-      li.className = "item-row item-row--manage";
-      li.style.setProperty("--cat-color", `var(${colorVar})`);
-
-      const body = document.createElement("div");
-      body.className = "item-body";
-
-      const title = document.createElement("div");
-      title.className = "item-title";
-      title.textContent = cat.label;
-
-      const meta = document.createElement("div");
-      meta.className = "item-meta";
-      meta.textContent = (cat.subcategories || []).join(", ") || "Nessuna sottocategoria";
-
-      body.append(title, meta);
-
-      const actions = document.createElement("div");
-      actions.className = "row-actions";
-
-      const editBtn = document.createElement("button");
-      editBtn.type = "button";
-      editBtn.className = "icon-btn icon-btn-edit";
-      editBtn.setAttribute("aria-label", `Modifica ${cat.label}`);
-      editBtn.innerHTML = EDIT_SVG;
-      editBtn.addEventListener("click", () => {
-        triggerHaptic(6);
-        onEditCat(cat);
-      });
-
-      const delBtn = document.createElement("button");
-      delBtn.type = "button";
-      delBtn.className = "icon-btn icon-btn-danger";
-      delBtn.setAttribute("aria-label", `Elimina ${cat.label}`);
-      delBtn.innerHTML = TRASH_SVG;
-      delBtn.addEventListener("click", () => {
-        triggerHaptic(12);
-        onDeleteCat(cat);
-      });
-
-      actions.append(editBtn, delBtn);
-      li.append(body, actions);
-      return li;
-    })
-  );
+  el("done-list").replaceChildren(...done.map((i) => buildRow(i, scope, handlers)));
 }

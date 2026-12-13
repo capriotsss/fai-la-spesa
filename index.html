@@ -228,28 +228,14 @@
           <button id="create-family-btn" type="button" class="btn btn-secondary">Crea nuova famiglia</button>
         </section>
 
-        <!-- Barra Azioni Rapide + Filtro Categorie -->
-        <section id="list-actions-bar" class="list-toolbar stack-sm" aria-label="Azioni lista e filtro categorie">
-          <div class="row gap-sm list-primary-actions">
-            <button id="open-add-view-btn" type="button" class="btn btn-primary flex-1">
-              <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-              <span>Aggiungi prodotto</span>
-            </button>
-            <button id="manage-categories-btn" type="button" class="btn btn-secondary btn-manage-cats hidden" aria-label="Gestisci categorie">
-              <svg class="icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 3H5a2 2 0 0 0-2 2v7l9 9 9-9-9-9Z" />
-                <circle cx="7.5" cy="7.5" r="1.2" fill="currentColor" />
-              </svg>
-              <span>Categorie</span>
-            </button>
-          </div>
-
-          <div id="category-filter-section" class="filter-picker-wrap">
-            <select id="category-filter-select" class="sr-only" tabindex="-1" aria-hidden="true"></select>
-            <div id="category-filter-picker" class="apple-picker filter-picker" data-for="category-filter-select"></div>
-          </div>
+        <!-- Barra Azione Aggiunta Prodotto -->
+        <section id="list-actions-bar" class="list-toolbar" aria-label="Azioni lista">
+          <button id="open-add-view-btn" type="button" class="btn btn-primary full-width">
+            <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span>Aggiungi prodotto</span>
+          </button>
         </section>
 
         <div class="lists-columns">
@@ -325,20 +311,6 @@
               </div>
             </div>
 
-            <div class="picker-grid-2">
-              <div class="field">
-                <span class="micro-label">Categoria</span>
-                <select id="item-category-select" class="sr-only" tabindex="-1" aria-hidden="true"></select>
-                <div id="item-category-picker" class="apple-picker" data-for="item-category-select"></div>
-              </div>
-
-              <div class="field">
-                <span class="micro-label">Sottocategoria</span>
-                <select id="item-subcategory-select" class="sr-only" tabindex="-1" aria-hidden="true"></select>
-                <div id="item-subcategory-picker" class="apple-picker" data-for="item-subcategory-select"></div>
-              </div>
-            </div>
-
             <div class="field">
               <span class="micro-label">Peso / Volume</span>
               <div class="measure-split-grid">
@@ -405,19 +377,6 @@
               </div>
             </div>
 
-            <div class="picker-grid-2">
-              <div class="field">
-                <span class="micro-label">Categoria</span>
-                <select id="edit-item-category" class="sr-only" tabindex="-1" aria-hidden="true"></select>
-                <div id="edit-item-category-picker" class="apple-picker" data-for="edit-item-category"></div>
-              </div>
-              <div class="field">
-                <span class="micro-label">Sottocategoria</span>
-                <select id="edit-item-subcategory" class="sr-only" tabindex="-1" aria-hidden="true"></select>
-                <div id="edit-item-subcategory-picker" class="apple-picker" data-for="edit-item-subcategory"></div>
-              </div>
-            </div>
-
             <div class="field">
               <span class="micro-label">Peso / Volume</span>
               <div class="measure-split-grid">
@@ -443,46 +402,7 @@
       </section>
 
       <!-- =================================================================
-           VISTA 4: GESTIONE CATEGORIE FAMIGLIA (nella pagina principale)
-           ================================================================= -->
-      <section id="view-categories" class="page-view stack hidden" aria-labelledby="categories-heading">
-        <div class="view-nav-bar">
-          <button type="button" class="btn-back-link" data-nav-back>
-            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M15 18l-6-6 6-6" />
-            </svg>
-            <span>Torna alla lista</span>
-          </button>
-        </div>
-
-        <div class="card stack">
-          <header>
-            <h2 id="categories-heading">Categorie famiglia</h2>
-            <p class="muted small-reset">Personalizza categorie e sottocategorie condivise.</p>
-          </header>
-
-          <form id="category-form" class="stack-sm">
-            <label class="field">
-              <span>Nome categoria</span>
-              <input id="cat-label-input" type="text" placeholder="Es. Panetteria" required />
-            </label>
-            <label class="field">
-              <span>Sottocategorie <span class="muted">(separate da virgola)</span></span>
-              <input id="cat-subs-input" type="text" placeholder="Pane, Focaccia, Dolci" />
-            </label>
-            <div class="row gap-sm">
-              <button id="cancel-cat-edit-btn" type="button" class="btn btn-secondary hidden">Annulla</button>
-              <button id="save-cat-btn" type="submit" class="btn btn-primary flex-1">Salva categoria</button>
-            </div>
-          </form>
-
-          <hr class="sep" />
-          <ul id="categories-manage-list" class="item-list categories-full-list"></ul>
-        </div>
-      </section>
-
-      <!-- =================================================================
-           VISTA 5: PROFILO E GESTIONE ACCOUNT (Scheda dedicata nella Floating Bar)
+           VISTA 4: PROFILO E GESTIONE ACCOUNT (Scheda dedicata nella Floating Bar)
            ================================================================= -->
       <section id="view-profile" class="page-view stack hidden" aria-labelledby="profile-heading">
         <div class="card stack">
@@ -577,7 +497,7 @@
     </div>
   </div>
 
-  <!-- Menu Popover Unificato stile Apple HIG -->
+  <!-- Menu Popover Unificato stile Apple HIG (Unità Peso / Volume) -->
   <div id="apple-menu-portal" class="apple-menu hidden" role="listbox"></div>
 
   <script type="module" src="./js/app.js"></script>

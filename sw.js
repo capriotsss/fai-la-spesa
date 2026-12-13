@@ -1,4 +1,4 @@
-const CACHE_NAME = "fai-la-spesa-v3";
+const CACHE_NAME = "fai-la-spesa-v1";
 const STATIC_ASSETS = [
   "./",
   "./index.html",

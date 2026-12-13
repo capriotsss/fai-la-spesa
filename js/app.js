@@ -24,12 +24,6 @@ import {
   deleteListItem,
   clearCheckedItems
 } from "./lists.js";
-import { DEFAULT_CATEGORIES } from "./categories.js";
-import {
-  subscribeCategories,
-  saveCategory,
-  deleteCategory
-} from "./taxonomy.js";
 import {
   showBanner,
   ensureAppleTouchIcon,
@@ -40,13 +34,9 @@ import {
   initSteppers,
   initMeasureUnitSelects,
   triggerHaptic,
-  populateCategorySelects,
-  bindCategorySelectorPair,
-  renderCategoryFilter,
   renderHeader,
   renderNotificationsControl,
-  renderLists,
-  renderCategoryManager
+  renderLists
 } from "./ui.js";
 
 const NOTIF_PREF_KEY = "failaspesa.notifications.enabled";
@@ -57,21 +47,17 @@ let state = {
   family: null,
   scope: "family",
   activeTab: "family", // "family" | "personal" | "profile"
-  activeView: "list",  // "list" | "add" | "edit" | "categories" | "profile"
-  categoryFilter: "all",
-  categories: DEFAULT_CATEGORIES,
+  activeView: "list",  // "list" | "add" | "edit" | "profile"
   familyItems: [],
   personalItems: [],
   knownFamilyIds: null,
   knownPersonalIds: null,
   localAddedNames: [],
   editingItemId: null,
-  editingCatId: null,
   pendingName: "",
   isDeletingAccount: false,
   unsubscribeFamilyItems: null,
-  unsubscribePersonalItems: null,
-  unsubscribeCats: null
+  unsubscribePersonalItems: null
 };
 
 let deleteAccountHoldCtrl = null;
@@ -213,13 +199,6 @@ function formatFirebaseAuthError(err, fallback) {
   }
 }
 
-function parseSubcategories(raw) {
-  return raw
-    .split(/[\n,]+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
-
 /* ==========================================================================
    Navigazione tra viste nella pagina principale
    ========================================================================== */
@@ -240,9 +219,6 @@ function openAddProductView() {
     showBanner("Collega prima una famiglia per aggiungere prodotti.");
     return;
   }
-  const currentCat = document.getElementById("item-category-select")?.value;
-  const currentSub = document.getElementById("item-subcategory-select")?.value;
-  populateCategorySelects("item-category-select", "item-subcategory-select", state.categories, currentCat, currentSub);
   navigateToView("add");
   setTimeout(() => document.getElementById("item-name-input")?.focus(), 40);
 }
@@ -265,13 +241,6 @@ function openEditItemView(item) {
     editVolumeUnit: item.volumeUnit || "L"
   });
 
-  populateCategorySelects(
-    "edit-item-category",
-    "edit-item-subcategory",
-    state.categories,
-    item.category,
-    item.subcategory
-  );
   navigateToView("edit");
   setTimeout(() => document.getElementById("edit-item-name")?.focus(), 40);
 }
@@ -292,8 +261,7 @@ function selectMainTab(tabName) {
 
 function paintLists() {
   const currentItems = getActiveItems();
-  renderCategoryFilter(state.categories, state.categoryFilter, currentItems, setCategoryFilter);
-  renderLists(currentItems, state.scope, state.categoryFilter, state.categories, {
+  renderLists(currentItems, state.scope, {
     onToggle: (item) =>
       toggleListItem(state.scope, state.user.uid, state.family?.id, item.id, !item.checked)
         .catch((e) => showBanner(e.message)),
@@ -302,72 +270,6 @@ function paintLists() {
       deleteListItem(state.scope, state.user.uid, state.family?.id, item.id)
         .catch((e) => showBanner(e.message))
   });
-}
-
-function setCategoryFilter(nextFilter) {
-  state.categoryFilter = nextFilter;
-  paintLists();
-}
-
-function resetCategoryForm() {
-  state.editingCatId = null;
-  document.getElementById("cat-label-input").value = "";
-  document.getElementById("cat-subs-input").value = "";
-  document.getElementById("save-cat-btn").textContent = "Salva categoria";
-  document.getElementById("cancel-cat-edit-btn")?.classList.add("hidden");
-}
-
-function refreshCategoryViews() {
-  if (
-    state.categoryFilter !== "all" &&
-    !state.categories.some((c) => c.id === state.categoryFilter)
-  ) {
-    state.categoryFilter = "all";
-  }
-  const currentCat = document.getElementById("item-category-select")?.value;
-  const currentSub = document.getElementById("item-subcategory-select")?.value;
-  populateCategorySelects("item-category-select", "item-subcategory-select", state.categories, currentCat, currentSub);
-
-  renderCategoryManager(state.categories, {
-    onEditCat: (cat) => {
-      state.editingCatId = cat.id;
-      document.getElementById("cat-label-input").value = cat.label || "";
-      document.getElementById("cat-subs-input").value = (cat.subcategories || []).join(", ");
-      document.getElementById("save-cat-btn").textContent = "Aggiorna categoria";
-      document.getElementById("cancel-cat-edit-btn")?.classList.remove("hidden");
-      document.getElementById("cat-label-input")?.focus();
-    },
-    onDeleteCat: async (cat) => {
-      try {
-        await deleteCategory(state.family?.id, cat.id, state.familyItems);
-        if (state.editingCatId === cat.id) resetCategoryForm();
-        showBanner("Categoria eliminata.");
-      } catch (err) {
-        showBanner(err.message);
-      }
-    }
-  });
-  paintLists();
-}
-
-function resubscribeCategories() {
-  state.unsubscribeCats?.();
-  if (!state.family?.id) {
-    state.categories = DEFAULT_CATEGORIES;
-    refreshCategoryViews();
-    return;
-  }
-  state.unsubscribeCats = subscribeCategories(
-    state.family.id,
-    (cats) => {
-      state.categories = cats;
-      refreshCategoryViews();
-    },
-    (err) => {
-      if (state.isDeletingAccount || !state.user) return;
-      showBanner(err.message || "Errore caricamento categorie.");
-    }
-  );
 }
 
 function clearItemSubscriptions() {
@@ -418,8 +320,6 @@ function resubscribeAllLists() {
 
 async function syncSession(user) {
   clearItemSubscriptions();
-  state.unsubscribeCats?.();
-  state.unsubscribeCats = null;
 
   if (!user) {
     const wasDeleting = state.isDeletingAccount;
@@ -429,13 +329,11 @@ async function syncSession(user) {
     state.scope = "family";
     state.activeTab = "family";
     state.activeView = "list";
-    state.categories = DEFAULT_CATEGORIES;
     state.familyItems = [];
     state.personalItems = [];
     state.knownFamilyIds = null;
     state.knownPersonalIds = null;
     state.localAddedNames = [];
-    state.categoryFilter = "all";
     state.isDeletingAccount = false;
     deleteAccountHoldCtrl?.reset();
     setAuthVisible(true);
@@ -451,7 +349,6 @@ async function syncSession(user) {
     state.family = await getFamily(state.profile.familyId);
     setAuthVisible(false);
     navigateToView("list");
-    resubscribeCategories();
     resubscribeAllLists();
   } catch (err) {
     setAuthVisible(true);
@@ -463,9 +360,6 @@ function bindEvents() {
   ensureAppleTouchIcon();
   initSteppers();
   initMeasureUnitSelects();
-  populateCategorySelects("item-category-select", "item-subcategory-select", state.categories);
-  bindCategorySelectorPair("item-category-select", "item-subcategory-select", () => state.categories);
-  bindCategorySelectorPair("edit-item-category", "edit-item-subcategory", () => state.categories);
 
   /* Sincronizzazione campi Auth */
   const syncPairs = [
@@ -576,30 +470,18 @@ function bindEvents() {
     openAddProductView();
   });
 
-  document.getElementById("manage-categories-btn")?.addEventListener("click", () => {
-    triggerHaptic(8);
-    resetCategoryForm();
-    navigateToView("categories");
-  });
-
-  document.getElementById("cancel-cat-edit-btn")?.addEventListener("click", () => {
-    resetCategoryForm();
-  });
-
   document.querySelectorAll("[data-nav-back]").forEach((btn) => {
     btn.addEventListener("click", () => {
       triggerHaptic(6);
       state.editingItemId = null;
-      resetCategoryForm();
       state.activeTab = state.scope;
       navigateToView("list");
     });
   });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && (state.activeView === "add" || state.activeView === "edit" || state.activeView === "categories")) {
+    if (e.key === "Escape" && (state.activeView === "add" || state.activeView === "edit")) {
       state.editingItemId = null;
-      resetCategoryForm();
       state.activeTab = state.scope;
       navigateToView("list");
     }
@@ -614,8 +496,6 @@ function bindEvents() {
     const weightUnitEl = document.getElementById("item-weight-unit-select");
     const volumeEl = document.getElementById("item-volume-input");
     const volumeUnitEl = document.getElementById("item-volume-unit-select");
-    const catEl = document.getElementById("item-category-select");
-    const subEl = document.getElementById("item-subcategory-select");
 
     const itemName = nameEl.value;
     trackLocalAddition(itemName);
@@ -632,9 +512,7 @@ function bindEvents() {
           weight: weightEl.value,
           weightUnit: weightUnitEl.value,
           volume: volumeEl.value,
-          volumeUnit: volumeUnitEl.value,
-          category: catEl.value,
-          subcategory: subEl.value
+          volumeUnit: volumeUnitEl.value
         }
       );
       triggerHaptic(10);
@@ -662,9 +540,7 @@ function bindEvents() {
         weight: document.getElementById("edit-item-weight").value,
         weightUnit: document.getElementById("edit-item-weight-unit").value,
         volume: document.getElementById("edit-item-volume").value,
-        volumeUnit: document.getElementById("edit-item-volume-unit").value,
-        category: document.getElementById("edit-item-category").value,
-        subcategory: document.getElementById("edit-item-subcategory").value
+        volumeUnit: document.getElementById("edit-item-volume-unit").value
       });
       state.editingItemId = null;
       state.activeTab = state.scope;
@@ -692,7 +568,6 @@ function bindEvents() {
       const fam = await joinFamilyByCode(state.user.uid, code);
       state.profile.familyId = fam.id;
       state.family = fam;
-      resubscribeCategories();
       resubscribeAllLists();
       showBanner("Collegato alla Lista Famiglia.");
     } catch (err) {
@@ -708,7 +583,6 @@ function bindEvents() {
       const created = await createFamilyGroup(state.user.uid, state.profile.displayName);
       state.profile.familyId = created.id;
       state.family = await getFamily(created.id);
-      resubscribeCategories();
       resubscribeAllLists();
       showBanner(`Famiglia creata. Codice: ${created.inviteCode}`);
     } catch (err) {
@@ -737,24 +611,6 @@ function bindEvents() {
       refreshNotificationsUI();
     } catch {
       showBanner("Impossibile attivare le notifiche su questo dispositivo.");
-    }
-  });
-
-  document.getElementById("category-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if (!state.family?.id) return;
-    try {
-      const existing = state.categories.find((c) => c.id === state.editingCatId);
-      await saveCategory(state.family.id, {
-        id: state.editingCatId,
-        label: document.getElementById("cat-label-input").value,
-        order: existing ? existing.order : state.categories.length,
-        subcategories: parseSubcategories(document.getElementById("cat-subs-input").value)
-      });
-      resetCategoryForm();
-      showBanner("Categoria salvata.");
-    } catch (err) {
-      showBanner(err.message);
     }
   });
 
@@ -802,8 +658,6 @@ function bindEvents() {
       if (btn) btn.disabled = true;
       state.isDeletingAccount = true;
       clearItemSubscriptions();
-      state.unsubscribeCats?.();
-      state.unsubscribeCats = null;
 
       try {
         await deleteAccount(state.user, state.profile?.familyId);
@@ -812,7 +666,6 @@ function bindEvents() {
       } catch (err) {
         state.isDeletingAccount = false;
         deleteAccountHoldCtrl?.reset();
-        resubscribeCategories();
         resubscribeAllLists();
         if (err.code === "auth/requires-recent-login") {
           showBanner("Per sicurezza rifai l'accesso, poi riprova a eliminare l'account.");
