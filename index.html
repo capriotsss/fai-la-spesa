@@ -78,7 +78,7 @@
       </div>
     </section>
 
-    <!-- Vista 2: Creazione Account (separata) -->
+    <!-- Vista 2: Creazione Account -->
     <section id="auth-signup-view" class="card auth-card hidden" aria-labelledby="signup-title">
       <div class="auth-subnav">
         <button id="back-to-login-btn" type="button" class="btn-back-link">
@@ -128,7 +128,7 @@
       </form>
     </section>
 
-    <!-- Vista 3: Recupero Password (separata) -->
+    <!-- Vista 3: Recupero Password -->
     <section id="auth-reset-view" class="card auth-card hidden" aria-labelledby="reset-title">
       <div class="auth-subnav">
         <button id="reset-back-to-login-btn" type="button" class="btn-back-link">
@@ -163,7 +163,7 @@
     </section>
   </main>
 
-  <!-- ===== App principale ===== -->
+  <!-- ===== App principale (Navigazione a Schede Unificata nella Pagina Principale) ===== -->
   <div id="app-shell" class="app-shell scope-family hidden">
     <header class="topbar">
       <div class="topbar-inner">
@@ -186,105 +186,36 @@
           </div>
         </div>
 
-        <!-- Navigazione Desktop / Tablet (>= 768px) -->
-        <nav class="segmented topbar-segmented desktop-only-nav" role="tablist" aria-label="Tipo di lista" data-active="family">
+        <!-- Navigazione Segmented Desktop / Tablet (>= 768px) -->
+        <nav class="segmented topbar-segmented desktop-only-nav" role="tablist" aria-label="Sezioni principali" data-tab="family">
           <span id="seg-thumb" class="seg-thumb" aria-hidden="true"></span>
-          <button id="tab-family" type="button" role="tab" aria-selected="true" data-list="family" class="seg-btn active">
+          <button id="tab-family" type="button" role="tab" aria-selected="true" data-tab="family" class="seg-btn active">
             Famiglia
           </button>
-          <button id="tab-personal" type="button" role="tab" aria-selected="false" data-list="personal" class="seg-btn">
+          <button id="tab-personal" type="button" role="tab" aria-selected="false" data-tab="personal" class="seg-btn">
             Personale
+          </button>
+          <button id="tab-profile" type="button" role="tab" aria-selected="false" data-tab="profile" class="seg-btn">
+            Profilo
           </button>
         </nav>
 
-        <button id="open-profile-btn" type="button" class="icon-btn icon-btn-surface topbar-profile-btn desktop-only-nav" aria-label="Apri profilo e famiglia">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="8" r="4" />
-            <path d="M20 21a8 8 0 0 0-16 0" />
-          </svg>
-        </button>
+        <div class="topbar-trailing desktop-only-nav">
+          <button id="desktop-quick-add-btn" type="button" class="btn btn-primary btn-sm">
+            <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span>Aggiungi</span>
+          </button>
+        </div>
       </div>
     </header>
 
-    <div class="workspace">
-      <!-- Barra Aggiunta Rapida -->
-      <aside id="composer-dock" class="composer-dock" aria-label="Nuovo articolo">
-        <div id="composer-backdrop" class="composer-backdrop" aria-hidden="true"></div>
-        <div class="composer-sheet-card">
-          <div class="composer-sheet-handle" data-composer-drag>
-            <div class="sheet-grabber" aria-hidden="true"></div>
-            <div class="row spread align-center composer-mobile-head">
-              <h2>Aggiungi prodotto</h2>
-              <button id="mobile-close-add-btn" type="button" class="btn btn-ghost btn-sm">Chiudi</button>
-            </div>
-          </div>
-
-          <form id="add-item-form" class="add-form" aria-label="Aggiungi prodotto">
-            <div class="composer-desktop-head">
-              <h2>Aggiungi prodotto</h2>
-            </div>
-
-            <div class="add-row-main">
-              <input id="item-name-input" type="text" placeholder="Cosa serve? (es. Mozzarella)" autocomplete="off" enterkeyhint="done" required />
-              <button type="submit" class="btn btn-primary add-submit-btn" aria-label="Aggiungi alla lista">
-                <svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
-                <span class="add-submit-label">Aggiungi</span>
-              </button>
-            </div>
-
-            <div class="add-row-meta">
-              <!-- Quantità 1: Numero pezzi intero con Stepper Apple -->
-              <div class="field meta-pieces">
-                <span class="micro-label">Pezzi</span>
-                <div class="apple-stepper" role="group" aria-label="Numero di pezzi">
-                  <button type="button" class="stepper-btn" data-step="-1" data-target="item-count-input" aria-label="Diminuisci pezzi">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
-                  </button>
-                  <input id="item-count-input" class="stepper-value" type="number" inputmode="numeric" min="1" max="999" step="1" value="1" aria-label="Numero pezzi" />
-                  <button type="button" class="stepper-btn" data-step="1" data-target="item-count-input" aria-label="Aumenta pezzi">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                  </button>
-                </div>
-              </div>
-
-              <!-- Categoria -->
-              <div class="field meta-cat">
-                <span class="micro-label">Categoria</span>
-                <select id="item-category-select" class="sr-only" tabindex="-1" aria-hidden="true"></select>
-                <div id="item-category-picker" class="apple-picker" data-for="item-category-select"></div>
-              </div>
-
-              <!-- Sottocategoria -->
-              <div class="field meta-sub">
-                <span class="micro-label">Sottocategoria</span>
-                <select id="item-subcategory-select" class="sr-only" tabindex="-1" aria-hidden="true"></select>
-                <div id="item-subcategory-picker" class="apple-picker" data-for="item-subcategory-select"></div>
-              </div>
-
-              <!-- Macro-categoria Peso / Volume -->
-              <div class="field meta-measure-macro">
-                <span class="micro-label">Peso / Volume</span>
-                <div class="measure-split-grid">
-                  <div class="measure-pair" aria-label="Peso">
-                    <input id="item-weight-input" class="measure-input" type="number" inputmode="decimal" min="0" step="any" placeholder="Peso" aria-label="Valore peso" />
-                    <select id="item-weight-unit-select" class="sr-only" tabindex="-1" aria-hidden="true"></select>
-                    <div id="item-weight-unit-picker" class="apple-picker measure-unit-picker" data-for="item-weight-unit-select"></div>
-                  </div>
-                  <div class="measure-pair" aria-label="Volume">
-                    <input id="item-volume-input" class="measure-input" type="number" inputmode="decimal" min="0" step="any" placeholder="Volume" aria-label="Valore volume" />
-                    <select id="item-volume-unit-select" class="sr-only" tabindex="-1" aria-hidden="true"></select>
-                    <div id="item-volume-unit-picker" class="apple-picker measure-unit-picker" data-for="item-volume-unit-select"></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </form>
-        </div>
-      </aside>
-
-      <main id="main-content" class="container stack-lg">
+    <main id="main-content" class="container stack-lg">
+      <!-- =================================================================
+           VISTA 1: LISTA DELLA SPESA (Famiglia / Personale)
+           ================================================================= -->
+      <div id="view-list" class="page-view stack-lg">
         <!-- Collegamento famiglia -->
         <section id="join-family-card" class="card stack hidden">
           <h2>Collega alla famiglia</h2>
@@ -297,19 +228,28 @@
           <button id="create-family-btn" type="button" class="btn btn-secondary">Crea nuova famiglia</button>
         </section>
 
-        <!-- Barra Filtro Categorie -->
-        <section id="category-filter-section" class="filter-toolbar" aria-label="Filtra per categoria">
-          <div class="filter-picker-wrap">
+        <!-- Barra Azioni Rapide + Filtro Categorie -->
+        <section id="list-actions-bar" class="list-toolbar stack-sm" aria-label="Azioni lista e filtro categorie">
+          <div class="row gap-sm list-primary-actions">
+            <button id="open-add-view-btn" type="button" class="btn btn-primary flex-1">
+              <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              <span>Aggiungi prodotto</span>
+            </button>
+            <button id="manage-categories-btn" type="button" class="btn btn-secondary btn-manage-cats hidden" aria-label="Gestisci categorie">
+              <svg class="icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3H5a2 2 0 0 0-2 2v7l9 9 9-9-9-9Z" />
+                <circle cx="7.5" cy="7.5" r="1.2" fill="currentColor" />
+              </svg>
+              <span>Categorie</span>
+            </button>
+          </div>
+
+          <div id="category-filter-section" class="filter-picker-wrap">
             <select id="category-filter-select" class="sr-only" tabindex="-1" aria-hidden="true"></select>
             <div id="category-filter-picker" class="apple-picker filter-picker" data-for="category-filter-select"></div>
           </div>
-          <button id="manage-categories-btn" type="button" class="btn btn-secondary btn-manage-cats hidden" aria-label="Gestisci categorie">
-            <svg class="icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 3H5a2 2 0 0 0-2 2v7l9 9 9-9-9-9Z" />
-              <circle cx="7.5" cy="7.5" r="1.2" fill="currentColor" />
-            </svg>
-            <span>Categorie</span>
-          </button>
         </section>
 
         <div class="lists-columns">
@@ -343,24 +283,273 @@
             <ul id="done-list" class="item-list scrollable-list"></ul>
           </section>
         </div>
-      </main>
-    </div>
-
-    <!-- Dock Inferiore Mobile: Azione Aggiungi + Floating Glassmorphic Segmented Navigation Bar -->
-    <div id="mobile-bottom-dock" class="mobile-bottom-dock">
-      <div id="mobile-add-bar" class="mobile-add-bar">
-        <button id="mobile-open-add-btn" type="button" class="btn btn-primary mobile-add-trigger">
-          <svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          <span>Aggiungi prodotto</span>
-        </button>
       </div>
 
+      <!-- =================================================================
+           VISTA 2: AGGIUNGI PRODOTTO (nella pagina principale)
+           ================================================================= -->
+      <section id="view-add" class="page-view stack hidden" aria-labelledby="add-view-heading">
+        <div class="view-nav-bar">
+          <button type="button" class="btn-back-link" data-nav-back>
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+            <span id="add-back-label">Lista Famiglia</span>
+          </button>
+        </div>
+
+        <div class="card stack">
+          <header class="row spread align-center">
+            <div>
+              <h2 id="add-view-heading">Aggiungi prodotto</h2>
+              <p id="add-target-subtitle" class="muted small-reset">Verrà inserito nella Lista Famiglia</p>
+            </div>
+          </header>
+
+          <form id="add-item-form" class="stack" aria-label="Aggiungi prodotto">
+            <label class="field" for="item-name-input">
+              <span>Prodotto</span>
+              <input id="item-name-input" type="text" placeholder="Cosa serve? (es. Mozzarella)" autocomplete="off" enterkeyhint="done" required />
+            </label>
+
+            <div class="field">
+              <span class="micro-label">Pezzi</span>
+              <div class="apple-stepper" role="group" aria-label="Numero di pezzi">
+                <button type="button" class="stepper-btn" data-step="-1" data-target="item-count-input" aria-label="Diminuisci pezzi">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+                </button>
+                <input id="item-count-input" class="stepper-value" type="number" inputmode="numeric" min="1" max="999" step="1" value="1" aria-label="Numero pezzi" />
+                <button type="button" class="stepper-btn" data-step="1" data-target="item-count-input" aria-label="Aumenta pezzi">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="picker-grid-2">
+              <div class="field">
+                <span class="micro-label">Categoria</span>
+                <select id="item-category-select" class="sr-only" tabindex="-1" aria-hidden="true"></select>
+                <div id="item-category-picker" class="apple-picker" data-for="item-category-select"></div>
+              </div>
+
+              <div class="field">
+                <span class="micro-label">Sottocategoria</span>
+                <select id="item-subcategory-select" class="sr-only" tabindex="-1" aria-hidden="true"></select>
+                <div id="item-subcategory-picker" class="apple-picker" data-for="item-subcategory-select"></div>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="micro-label">Peso / Volume</span>
+              <div class="measure-split-grid">
+                <div class="measure-pair" aria-label="Peso">
+                  <input id="item-weight-input" class="measure-input" type="number" inputmode="decimal" min="0" step="any" placeholder="Peso" aria-label="Valore peso" />
+                  <select id="item-weight-unit-select" class="sr-only" tabindex="-1" aria-hidden="true"></select>
+                  <div id="item-weight-unit-picker" class="apple-picker measure-unit-picker" data-for="item-weight-unit-select"></div>
+                </div>
+                <div class="measure-pair" aria-label="Volume">
+                  <input id="item-volume-input" class="measure-input" type="number" inputmode="decimal" min="0" step="any" placeholder="Volume" aria-label="Valore volume" />
+                  <select id="item-volume-unit-select" class="sr-only" tabindex="-1" aria-hidden="true"></select>
+                  <div id="item-volume-unit-picker" class="apple-picker measure-unit-picker" data-for="item-volume-unit-select"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="row gap-sm form-footer-actions">
+              <button type="button" class="btn btn-secondary flex-1" data-nav-back>Annulla</button>
+              <button type="submit" class="btn btn-primary flex-1 add-submit-btn">
+                <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                <span>Aggiungi alla lista</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           VISTA 3: MODIFICA ARTICOLO (nella pagina principale)
+           ================================================================= -->
+      <section id="view-edit" class="page-view stack hidden" aria-labelledby="edit-item-heading">
+        <div class="view-nav-bar">
+          <button type="button" class="btn-back-link" data-nav-back>
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+            <span>Torna alla lista</span>
+          </button>
+        </div>
+
+        <div class="card stack">
+          <header>
+            <h2 id="edit-item-heading">Modifica articolo</h2>
+          </header>
+
+          <form id="edit-item-form" class="stack">
+            <label class="field">
+              <span>Prodotto</span>
+              <input id="edit-item-name" type="text" required />
+            </label>
+
+            <div class="field">
+              <span class="micro-label">Pezzi (intero)</span>
+              <div class="apple-stepper" role="group" aria-label="Numero di pezzi">
+                <button type="button" class="stepper-btn" data-step="-1" data-target="edit-item-count" aria-label="Diminuisci pezzi">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+                </button>
+                <input id="edit-item-count" class="stepper-value" type="number" inputmode="numeric" min="1" max="999" step="1" value="1" aria-label="Numero pezzi" />
+                <button type="button" class="stepper-btn" data-step="1" data-target="edit-item-count" aria-label="Aumenta pezzi">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="picker-grid-2">
+              <div class="field">
+                <span class="micro-label">Categoria</span>
+                <select id="edit-item-category" class="sr-only" tabindex="-1" aria-hidden="true"></select>
+                <div id="edit-item-category-picker" class="apple-picker" data-for="edit-item-category"></div>
+              </div>
+              <div class="field">
+                <span class="micro-label">Sottocategoria</span>
+                <select id="edit-item-subcategory" class="sr-only" tabindex="-1" aria-hidden="true"></select>
+                <div id="edit-item-subcategory-picker" class="apple-picker" data-for="edit-item-subcategory"></div>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="micro-label">Peso / Volume</span>
+              <div class="measure-split-grid">
+                <div class="measure-pair" aria-label="Peso">
+                  <input id="edit-item-weight" class="measure-input" type="number" inputmode="decimal" min="0" step="any" placeholder="Peso" aria-label="Valore peso" />
+                  <select id="edit-item-weight-unit" class="sr-only" tabindex="-1" aria-hidden="true"></select>
+                  <div id="edit-item-weight-unit-picker" class="apple-picker measure-unit-picker" data-for="edit-item-weight-unit"></div>
+                </div>
+                <div class="measure-pair" aria-label="Volume">
+                  <input id="edit-item-volume" class="measure-input" type="number" inputmode="decimal" min="0" step="any" placeholder="Volume" aria-label="Valore volume" />
+                  <select id="edit-item-volume-unit" class="sr-only" tabindex="-1" aria-hidden="true"></select>
+                  <div id="edit-item-volume-unit-picker" class="apple-picker measure-unit-picker" data-for="edit-item-volume-unit"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="row gap-sm form-footer-actions">
+              <button type="button" class="btn btn-secondary flex-1" data-nav-back>Annulla</button>
+              <button type="submit" class="btn btn-primary flex-1">Salva modifiche</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           VISTA 4: GESTIONE CATEGORIE FAMIGLIA (nella pagina principale)
+           ================================================================= -->
+      <section id="view-categories" class="page-view stack hidden" aria-labelledby="categories-heading">
+        <div class="view-nav-bar">
+          <button type="button" class="btn-back-link" data-nav-back>
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+            <span>Torna alla lista</span>
+          </button>
+        </div>
+
+        <div class="card stack">
+          <header>
+            <h2 id="categories-heading">Categorie famiglia</h2>
+            <p class="muted small-reset">Personalizza categorie e sottocategorie condivise.</p>
+          </header>
+
+          <form id="category-form" class="stack-sm">
+            <label class="field">
+              <span>Nome categoria</span>
+              <input id="cat-label-input" type="text" placeholder="Es. Panetteria" required />
+            </label>
+            <label class="field">
+              <span>Sottocategorie <span class="muted">(separate da virgola)</span></span>
+              <input id="cat-subs-input" type="text" placeholder="Pane, Focaccia, Dolci" />
+            </label>
+            <div class="row gap-sm">
+              <button id="cancel-cat-edit-btn" type="button" class="btn btn-secondary hidden">Annulla</button>
+              <button id="save-cat-btn" type="submit" class="btn btn-primary flex-1">Salva categoria</button>
+            </div>
+          </form>
+
+          <hr class="sep" />
+          <ul id="categories-manage-list" class="item-list categories-full-list"></ul>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           VISTA 5: PROFILO E GESTIONE ACCOUNT (Scheda dedicata nella Floating Bar)
+           ================================================================= -->
+      <section id="view-profile" class="page-view stack hidden" aria-labelledby="profile-heading">
+        <div class="card stack">
+          <header>
+            <h2 id="profile-heading">Profilo e famiglia</h2>
+            <p class="muted small-reset">Impostazioni account, codice famiglia e notifiche.</p>
+          </header>
+
+          <label class="field">
+            <span>Il tuo nome visibile</span>
+            <div class="row gap-sm">
+              <input id="display-name-input" type="text" placeholder="Es. Antonio, Axel, Immacolata, Simone" class="flex-1" autocomplete="name" enterkeyhint="done" />
+              <button id="save-name-btn" type="button" class="btn btn-secondary">Salva</button>
+            </div>
+          </label>
+
+          <div id="family-code-box" class="code-box stack-sm hidden">
+            <span class="micro-label">Codice invito famiglia</span>
+            <div class="row spread align-center">
+              <strong id="active-invite-code" class="code-text">----</strong>
+              <button id="copy-code-btn" type="button" class="btn btn-ghost btn-sm">Copia</button>
+            </div>
+            <button id="regenerate-code-btn" type="button" class="btn btn-secondary">Rigenera codice</button>
+          </div>
+
+          <div id="notifications-box" class="code-box stack-sm">
+            <span class="micro-label">Notifiche aggiunta prodotti</span>
+            <div class="row spread align-center gap-sm">
+              <span id="notifications-status-text" class="muted small-reset">Avvisa quando viene aggiunto un prodotto.</span>
+              <button id="toggle-notifications-btn" type="button" class="btn btn-secondary btn-sm">Attiva</button>
+            </div>
+          </div>
+
+          <hr class="sep" />
+          <button id="sign-out-btn" type="button" class="btn btn-secondary">Esci dall'account</button>
+
+          <button id="delete-account-btn" type="button" class="hold-confirm-btn" data-status="idle" aria-busy="false" aria-describedby="delete-account-hint">
+            <span class="hold-confirm-layer hold-confirm-idle">
+              <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />
+              </svg>
+              <span>Tieni premuto per eliminare account</span>
+            </span>
+            <span class="hold-confirm-layer hold-confirm-fill" aria-hidden="true">
+              <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />
+              </svg>
+              <span>Tieni premuto per eliminare account</span>
+            </span>
+            <span class="hold-confirm-layer hold-confirm-done" aria-hidden="true">
+              <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12.5l4.5 4.5L19 7" />
+              </svg>
+              <span>Eliminazione in corso…</span>
+            </span>
+          </button>
+          <p id="delete-account-hint" class="muted small-reset text-center">Tieni premuto per 1,6 secondi. L'azione è irreversibile.</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating Glassmorphic Segmented Navigation Bar (3 Schede: Famiglia · Personale · Profilo) -->
+    <div id="mobile-bottom-dock" class="mobile-bottom-dock">
       <nav class="floating-glass-nav" aria-label="Navigazione principale">
-        <div class="segmented floating-segmented" role="tablist" aria-label="Tipo di lista" data-active="family">
+        <div class="segmented floating-segmented" role="tablist" aria-label="Sezioni app" data-tab="family">
           <span class="seg-thumb" aria-hidden="true"></span>
-          <button id="mobile-tab-family" type="button" role="tab" aria-selected="true" data-list="family" class="seg-btn active">
+          <button id="mobile-tab-family" type="button" role="tab" aria-selected="true" data-tab="family" class="seg-btn active">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
               <circle cx="9" cy="7" r="4"/>
@@ -369,179 +558,22 @@
             </svg>
             <span>Famiglia</span>
           </button>
-          <button id="mobile-tab-personal" type="button" role="tab" aria-selected="false" data-list="personal" class="seg-btn">
+          <button id="mobile-tab-personal" type="button" role="tab" aria-selected="false" data-tab="personal" class="seg-btn">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="8" r="4"/>
               <path d="M20 21a8 8 0 0 0-16 0"/>
             </svg>
             <span>Personale</span>
           </button>
+          <button id="mobile-tab-profile" type="button" role="tab" aria-selected="false" data-tab="profile" class="seg-btn">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+            </svg>
+            <span>Profilo</span>
+          </button>
         </div>
-
-        <button id="mobile-open-profile-btn" type="button" class="floating-nav-profile-btn" aria-label="Apri profilo e famiglia">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="8" r="4" />
-            <path d="M20 21a8 8 0 0 0-16 0" />
-          </svg>
-        </button>
       </nav>
-    </div>
-
-    <!-- ===== Pannello Profilo ===== -->
-    <div id="profile-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="profile-heading">
-      <div class="sheet-backdrop" data-close-sheet="profile-sheet"></div>
-      <div class="sheet-panel stack">
-        <div class="sheet-drag-zone" data-sheet-drag>
-          <div class="sheet-grabber" aria-hidden="true"></div>
-          <header class="row spread align-center">
-            <h2 id="profile-heading">Profilo e famiglia</h2>
-            <button type="button" class="btn btn-ghost btn-sm" data-close-sheet="profile-sheet">Chiudi</button>
-          </header>
-        </div>
-
-        <label class="field">
-          <span>Il tuo nome visibile</span>
-          <div class="row gap-sm">
-            <input id="display-name-input" type="text" placeholder="Es. Antonio, Axel, Immacolata, Simone" class="flex-1" autocomplete="name" enterkeyhint="done" />
-            <button id="save-name-btn" type="button" class="btn btn-secondary">Salva</button>
-          </div>
-        </label>
-
-        <div id="family-code-box" class="code-box stack-sm hidden">
-          <span class="micro-label">Codice invito famiglia</span>
-          <div class="row spread align-center">
-            <strong id="active-invite-code" class="code-text">----</strong>
-            <button id="copy-code-btn" type="button" class="btn btn-ghost btn-sm">Copia</button>
-          </div>
-          <button id="regenerate-code-btn" type="button" class="btn btn-secondary">Rigenera codice</button>
-        </div>
-
-        <div id="notifications-box" class="code-box stack-sm">
-          <span class="micro-label">Notifiche aggiunta prodotti</span>
-          <div class="row spread align-center gap-sm">
-            <span id="notifications-status-text" class="muted small-reset">Avvisa quando viene aggiunto un prodotto.</span>
-            <button id="toggle-notifications-btn" type="button" class="btn btn-secondary btn-sm">Attiva</button>
-          </div>
-        </div>
-
-        <hr class="sep" />
-        <button id="sign-out-btn" type="button" class="btn btn-secondary">Esci dall'account</button>
-
-        <button id="delete-account-btn" type="button" class="hold-confirm-btn" data-status="idle" aria-busy="false" aria-describedby="delete-account-hint">
-          <span class="hold-confirm-layer hold-confirm-idle">
-            <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />
-            </svg>
-            <span>Tieni premuto per eliminare account</span>
-          </span>
-          <span class="hold-confirm-layer hold-confirm-fill" aria-hidden="true">
-            <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />
-            </svg>
-            <span>Tieni premuto per eliminare account</span>
-          </span>
-          <span class="hold-confirm-layer hold-confirm-done" aria-hidden="true">
-            <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M5 12.5l4.5 4.5L19 7" />
-            </svg>
-            <span>Eliminazione in corso…</span>
-          </span>
-        </button>
-        <p id="delete-account-hint" class="muted small-reset text-center">Tieni premuto per 1,6 secondi. L'azione è irreversibile.</p>
-      </div>
-    </div>
-
-    <!-- ===== Pannello Modifica articolo ===== -->
-    <div id="edit-item-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="edit-item-heading">
-      <div class="sheet-backdrop" data-close-sheet="edit-item-sheet"></div>
-      <div class="sheet-panel stack">
-        <div class="sheet-drag-zone" data-sheet-drag>
-          <div class="sheet-grabber" aria-hidden="true"></div>
-          <header class="row spread align-center">
-            <h2 id="edit-item-heading">Modifica articolo</h2>
-            <button type="button" class="btn btn-ghost btn-sm" data-close-sheet="edit-item-sheet">Chiudi</button>
-          </header>
-        </div>
-        <form id="edit-item-form" class="stack">
-          <label class="field">
-            <span>Prodotto</span>
-            <input id="edit-item-name" type="text" required />
-          </label>
-
-          <div class="field">
-            <span class="micro-label">Pezzi (intero)</span>
-            <div class="apple-stepper" role="group" aria-label="Numero di pezzi">
-              <button type="button" class="stepper-btn" data-step="-1" data-target="edit-item-count" aria-label="Diminuisci pezzi">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
-              </button>
-              <input id="edit-item-count" class="stepper-value" type="number" inputmode="numeric" min="1" max="999" step="1" value="1" aria-label="Numero pezzi" />
-              <button type="button" class="stepper-btn" data-step="1" data-target="edit-item-count" aria-label="Aumenta pezzi">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-              </button>
-            </div>
-          </div>
-
-          <div class="field">
-            <span class="micro-label">Peso / Volume</span>
-            <div class="measure-split-grid">
-              <div class="measure-pair" aria-label="Peso">
-                <input id="edit-item-weight" class="measure-input" type="number" inputmode="decimal" min="0" step="any" placeholder="Peso" aria-label="Valore peso" />
-                <select id="edit-item-weight-unit" class="sr-only" tabindex="-1" aria-hidden="true"></select>
-                <div id="edit-item-weight-unit-picker" class="apple-picker measure-unit-picker" data-for="edit-item-weight-unit"></div>
-              </div>
-              <div class="measure-pair" aria-label="Volume">
-                <input id="edit-item-volume" class="measure-input" type="number" inputmode="decimal" min="0" step="any" placeholder="Volume" aria-label="Valore volume" />
-                <select id="edit-item-volume-unit" class="sr-only" tabindex="-1" aria-hidden="true"></select>
-                <div id="edit-item-volume-unit-picker" class="apple-picker measure-unit-picker" data-for="edit-item-volume-unit"></div>
-              </div>
-            </div>
-          </div>
-
-          <div class="picker-grid-2">
-            <div class="field">
-              <span class="micro-label">Categoria</span>
-              <select id="edit-item-category" class="sr-only" tabindex="-1" aria-hidden="true"></select>
-              <div id="edit-item-category-picker" class="apple-picker" data-for="edit-item-category"></div>
-            </div>
-            <div class="field">
-              <span class="micro-label">Sottocategoria</span>
-              <select id="edit-item-subcategory" class="sr-only" tabindex="-1" aria-hidden="true"></select>
-              <div id="edit-item-subcategory-picker" class="apple-picker" data-for="edit-item-subcategory"></div>
-            </div>
-          </div>
-
-          <button type="submit" class="btn btn-primary full-width">Salva modifiche</button>
-        </form>
-      </div>
-    </div>
-
-    <!-- ===== Pannello Gestione categorie ===== -->
-    <div id="categories-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="categories-heading">
-      <div class="sheet-backdrop" data-close-sheet="categories-sheet"></div>
-      <div class="sheet-panel stack">
-        <div class="sheet-drag-zone" data-sheet-drag>
-          <div class="sheet-grabber" aria-hidden="true"></div>
-          <header class="row spread align-center">
-            <h2 id="categories-heading">Categorie famiglia</h2>
-            <button type="button" class="btn btn-ghost btn-sm" data-close-sheet="categories-sheet">Chiudi</button>
-          </header>
-        </div>
-
-        <form id="category-form" class="stack-sm">
-          <label class="field">
-            <span>Nome categoria</span>
-            <input id="cat-label-input" type="text" placeholder="Es. Panetteria" required />
-          </label>
-          <label class="field">
-            <span>Sottocategorie <span class="muted">(separate da virgola)</span></span>
-            <input id="cat-subs-input" type="text" placeholder="Pane, Focaccia, Dolci" />
-          </label>
-          <button id="save-cat-btn" type="submit" class="btn btn-primary full-width">Salva categoria</button>
-        </form>
-
-        <hr class="sep" />
-        <ul id="categories-manage-list" class="item-list scrollable-list"></ul>
-      </div>
     </div>
   </div>
 

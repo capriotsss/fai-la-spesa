@@ -35,12 +35,7 @@ import {
   ensureAppleTouchIcon,
   setAuthMode,
   setAuthVisible,
-  setSheetState,
-  closeAllSheets,
-  trapSheetFocus,
-  initSheetGestures,
-  initMobileComposer,
-  setMobileComposerOpen,
+  setActivePageView,
   initHoldConfirmButton,
   initSteppers,
   initMeasureUnitSelects,
@@ -56,12 +51,13 @@ import {
 
 const NOTIF_PREF_KEY = "failaspesa.notifications.enabled";
 
-// shortcut: stato in memoria semplice senza store esterno; sufficiente per 2 liste e 4 utenti.
 let state = {
   user: null,
   profile: null,
   family: null,
   scope: "family",
+  activeTab: "family", // "family" | "personal" | "profile"
+  activeView: "list",  // "list" | "add" | "edit" | "categories" | "profile"
   categoryFilter: "all",
   categories: DEFAULT_CATEGORIES,
   familyItems: [],
@@ -142,7 +138,7 @@ async function sendItemAddedNotification(targetScope, item) {
     }
     new Notification(title, options);
   } catch {
-    // Fallback silenzioso se il sistema blocca la notifica in primo piano
+    // Fallback silenzioso
   }
 }
 
@@ -224,7 +220,34 @@ function parseSubcategories(raw) {
     .filter(Boolean);
 }
 
-function openEditItemSheet(item) {
+/* ==========================================================================
+   Navigazione tra viste nella pagina principale
+   ========================================================================== */
+
+function navigateToView(viewName) {
+  state.activeView = viewName;
+  if (viewName !== "profile") {
+    deleteAccountHoldCtrl?.reset();
+  }
+  setActivePageView(viewName, state.scope);
+  if (state.user && state.profile) {
+    renderHeader(state.activeTab, state.scope, state.profile, state.family, viewName);
+  }
+}
+
+function openAddProductView() {
+  if (state.scope === "family" && !state.family) {
+    showBanner("Collega prima una famiglia per aggiungere prodotti.");
+    return;
+  }
+  const currentCat = document.getElementById("item-category-select")?.value;
+  const currentSub = document.getElementById("item-subcategory-select")?.value;
+  populateCategorySelects("item-category-select", "item-subcategory-select", state.categories, currentCat, currentSub);
+  navigateToView("add");
+  setTimeout(() => document.getElementById("item-name-input")?.focus(), 40);
+}
+
+function openEditItemView(item) {
   state.editingItemId = item.id;
   document.getElementById("edit-item-name").value = item.name || "";
 
@@ -249,7 +272,22 @@ function openEditItemSheet(item) {
     item.category,
     item.subcategory
   );
-  setSheetState("edit-item-sheet", true);
+  navigateToView("edit");
+  setTimeout(() => document.getElementById("edit-item-name")?.focus(), 40);
+}
+
+function selectMainTab(tabName) {
+  if (tabName === "profile") {
+    state.activeTab = "profile";
+    refreshNotificationsUI();
+    navigateToView("profile");
+    return;
+  }
+
+  state.scope = tabName === "personal" ? "personal" : "family";
+  state.activeTab = state.scope;
+  navigateToView("list");
+  paintLists();
 }
 
 function paintLists() {
@@ -259,7 +297,7 @@ function paintLists() {
     onToggle: (item) =>
       toggleListItem(state.scope, state.user.uid, state.family?.id, item.id, !item.checked)
         .catch((e) => showBanner(e.message)),
-    onEdit: (item) => openEditItemSheet(item),
+    onEdit: (item) => openEditItemView(item),
     onDelete: (item) =>
       deleteListItem(state.scope, state.user.uid, state.family?.id, item.id)
         .catch((e) => showBanner(e.message))
@@ -276,6 +314,7 @@ function resetCategoryForm() {
   document.getElementById("cat-label-input").value = "";
   document.getElementById("cat-subs-input").value = "";
   document.getElementById("save-cat-btn").textContent = "Salva categoria";
+  document.getElementById("cancel-cat-edit-btn")?.classList.add("hidden");
 }
 
 function refreshCategoryViews() {
@@ -295,6 +334,8 @@ function refreshCategoryViews() {
       document.getElementById("cat-label-input").value = cat.label || "";
       document.getElementById("cat-subs-input").value = (cat.subcategories || []).join(", ");
       document.getElementById("save-cat-btn").textContent = "Aggiorna categoria";
+      document.getElementById("cancel-cat-edit-btn")?.classList.remove("hidden");
+      document.getElementById("cat-label-input")?.focus();
     },
     onDeleteCat: async (cat) => {
       try {
@@ -340,7 +381,7 @@ function resubscribeAllLists() {
   clearItemSubscriptions();
   if (!state.user || !state.profile) return;
 
-  renderHeader(state.scope, state.profile, state.family);
+  renderHeader(state.activeTab, state.scope, state.profile, state.family, state.activeView);
   refreshNotificationsUI();
   paintLists();
 
@@ -385,6 +426,9 @@ async function syncSession(user) {
     state.user = null;
     state.profile = null;
     state.family = null;
+    state.scope = "family";
+    state.activeTab = "family";
+    state.activeView = "list";
     state.categories = DEFAULT_CATEGORIES;
     state.familyItems = [];
     state.personalItems = [];
@@ -394,7 +438,6 @@ async function syncSession(user) {
     state.categoryFilter = "all";
     state.isDeletingAccount = false;
     deleteAccountHoldCtrl?.reset();
-    closeAllSheets();
     setAuthVisible(true);
     if (wasDeleting) {
       showBanner("Account eliminato.");
@@ -407,6 +450,7 @@ async function syncSession(user) {
     state.pendingName = "";
     state.family = await getFamily(state.profile.familyId);
     setAuthVisible(false);
+    navigateToView("list");
     resubscribeCategories();
     resubscribeAllLists();
   } catch (err) {
@@ -419,13 +463,11 @@ function bindEvents() {
   ensureAppleTouchIcon();
   initSteppers();
   initMeasureUnitSelects();
-  initSheetGestures();
-  initMobileComposer();
   populateCategorySelects("item-category-select", "item-subcategory-select", state.categories);
   bindCategorySelectorPair("item-category-select", "item-subcategory-select", () => state.categories);
   bindCategorySelectorPair("edit-item-category", "edit-item-subcategory", () => state.categories);
 
-  /* Sincronizzazione continua campi Auth (anche con autocompilazione password di sistema) */
+  /* Sincronizzazione campi Auth */
   const syncPairs = [
     ["email-input", "signup-email-input"],
     ["signup-email-input", "email-input"],
@@ -442,7 +484,6 @@ function bindEvents() {
     });
   });
 
-  /* Navigazione tra finestra Accedi, Crea account e Recupera password */
   document.getElementById("open-signup-view-btn").addEventListener("click", () => {
     triggerHaptic(6);
     setAuthMode("signup");
@@ -468,7 +509,6 @@ function bindEvents() {
     loginWithGoogle().catch((e) => showBanner(formatFirebaseAuthError(e, "Errore accesso con Google.")));
   });
 
-  /* Form 1: Accesso */
   document.getElementById("email-auth-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const email = document.getElementById("email-input").value;
@@ -478,7 +518,6 @@ function bindEvents() {
     );
   });
 
-  /* Form 2: Creazione account separata */
   document.getElementById("email-signup-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const nameVal = document.getElementById("signup-name-input").value.trim();
@@ -493,7 +532,6 @@ function bindEvents() {
     });
   });
 
-  /* Form 3: Ripristino password dedicato */
   document.getElementById("password-reset-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const emailInput = document.getElementById("reset-email-input");
@@ -516,18 +554,58 @@ function bindEvents() {
     }
   });
 
+  /* Segmented Control (Desktop + Floating Glassmorphic Bar Mobile) */
   document.querySelectorAll(".seg-btn").forEach((btn) =>
     btn.addEventListener("click", () => {
-      const nextScope = btn.dataset.list || "family";
-      if (state.scope !== nextScope) {
+      const nextTab = btn.dataset.tab || "family";
+      if (state.activeTab !== nextTab || state.activeView !== (nextTab === "profile" ? "profile" : "list")) {
         triggerHaptic(8);
-        state.scope = nextScope;
-        renderHeader(state.scope, state.profile, state.family);
-        paintLists();
+        selectMainTab(nextTab);
       }
     })
   );
 
+  /* Pulsanti apertura viste interne */
+  document.getElementById("open-add-view-btn")?.addEventListener("click", () => {
+    triggerHaptic(8);
+    openAddProductView();
+  });
+
+  document.getElementById("desktop-quick-add-btn")?.addEventListener("click", () => {
+    triggerHaptic(8);
+    openAddProductView();
+  });
+
+  document.getElementById("manage-categories-btn")?.addEventListener("click", () => {
+    triggerHaptic(8);
+    resetCategoryForm();
+    navigateToView("categories");
+  });
+
+  document.getElementById("cancel-cat-edit-btn")?.addEventListener("click", () => {
+    resetCategoryForm();
+  });
+
+  document.querySelectorAll("[data-nav-back]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      triggerHaptic(6);
+      state.editingItemId = null;
+      resetCategoryForm();
+      state.activeTab = state.scope;
+      navigateToView("list");
+    });
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && (state.activeView === "add" || state.activeView === "edit" || state.activeView === "categories")) {
+      state.editingItemId = null;
+      resetCategoryForm();
+      state.activeTab = state.scope;
+      navigateToView("list");
+    }
+  });
+
+  /* Form Aggiunta Prodotto nella vista principale */
   document.getElementById("add-item-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const nameEl = document.getElementById("item-name-input");
@@ -564,19 +642,16 @@ function bindEvents() {
       countEl.value = "1";
       weightEl.value = "";
       volumeEl.value = "";
-
-      if (window.innerWidth < 640) {
-        setMobileComposerOpen(false);
-        showBanner("Prodotto aggiunto alla lista.");
-      } else {
-        nameEl.focus();
-      }
+      state.activeTab = state.scope;
+      navigateToView("list");
+      showBanner("Prodotto aggiunto alla lista.");
     } catch (err) {
       consumeLocalAddition(itemName);
       showBanner(err.message);
     }
   });
 
+  /* Form Modifica Prodotto nella vista principale */
   document.getElementById("edit-item-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!state.editingItemId) return;
@@ -592,7 +667,8 @@ function bindEvents() {
         subcategory: document.getElementById("edit-item-subcategory").value
       });
       state.editingItemId = null;
-      setSheetState("edit-item-sheet", false);
+      state.activeTab = state.scope;
+      navigateToView("list");
       showBanner("Articolo aggiornato.");
     } catch (err) {
       showBanner(err.message);
@@ -640,15 +716,6 @@ function bindEvents() {
     }
   });
 
-  const openProfileSheet = () => {
-    deleteAccountHoldCtrl?.reset();
-    refreshNotificationsUI();
-    setSheetState("profile-sheet", true);
-  };
-
-  document.getElementById("open-profile-btn").addEventListener("click", openProfileSheet);
-  document.getElementById("mobile-open-profile-btn")?.addEventListener("click", openProfileSheet);
-
   document.getElementById("toggle-notifications-btn")?.addEventListener("click", async () => {
     if (!isNotificationSupported()) return;
     if (Notification.permission === "granted") {
@@ -671,28 +738,6 @@ function bindEvents() {
     } catch {
       showBanner("Impossibile attivare le notifiche su questo dispositivo.");
     }
-  });
-
-  document.getElementById("manage-categories-btn").addEventListener("click", () => {
-    resetCategoryForm();
-    setSheetState("categories-sheet", true);
-  });
-
-  document.querySelectorAll("[data-close-sheet]").forEach((node) => {
-    node.addEventListener("click", () => {
-      if (node.dataset.closeSheet === "profile-sheet") {
-        deleteAccountHoldCtrl?.reset();
-      }
-      setSheetState(node.dataset.closeSheet, false);
-    });
-  });
-
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      deleteAccountHoldCtrl?.reset();
-      closeAllSheets();
-    }
-    trapSheetFocus(e);
   });
 
   document.getElementById("category-form").addEventListener("submit", async (e) => {
@@ -718,7 +763,7 @@ function bindEvents() {
     try {
       await updateDisplayName(state.user.uid, val);
       state.profile.displayName = val.trim() || state.profile.displayName;
-      renderHeader(state.scope, state.profile, state.family);
+      renderHeader(state.activeTab, state.scope, state.profile, state.family, state.activeView);
       showBanner("Nome salvato.");
     } catch (err) {
       showBanner(err.message);
@@ -737,7 +782,7 @@ function bindEvents() {
     try {
       const nextCode = await regenerateInviteCode(state.family.id);
       state.family.inviteCode = nextCode;
-      renderHeader(state.scope, state.profile, state.family);
+      renderHeader(state.activeTab, state.scope, state.profile, state.family, state.activeView);
       showBanner(`Nuovo codice: ${nextCode}`);
     } catch (err) {
       showBanner(err.message);
@@ -746,7 +791,6 @@ function bindEvents() {
 
   document.getElementById("sign-out-btn").addEventListener("click", () => {
     deleteAccountHoldCtrl?.reset();
-    closeAllSheets();
     logoutUser();
   });
 
@@ -764,7 +808,6 @@ function bindEvents() {
       try {
         await deleteAccount(state.user, state.profile?.familyId);
         deleteAccountHoldCtrl?.reset();
-        closeAllSheets();
         showBanner("Account eliminato.");
       } catch (err) {
         state.isDeletingAccount = false;

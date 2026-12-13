@@ -21,6 +21,7 @@ const EDIT_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" st
 const TRASH_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>`;
 const FAMILY_ICON_SVG = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
 const PERSONAL_ICON_SVG = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>`;
+const PROFILE_ICON_SVG = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>`;
 
 const CAT_ICONS = {
   fresh: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>`,
@@ -31,7 +32,6 @@ const CAT_ICONS = {
 };
 
 let bannerTimer = null;
-let lastTrigger = null;
 let activePickerTrigger = null;
 let pickerListenersBound = false;
 
@@ -167,6 +167,40 @@ export function setAuthVisible(visible) {
   if (visible) {
     setAuthMode("login");
   }
+}
+
+/* ==========================================================================
+   Switch Viste nella Pagina Principale (zero finestre dal basso)
+   ========================================================================== */
+
+export function setActivePageView(viewName = "list", scope = "family") {
+  closeAppleMenu();
+  const views = {
+    list: el("view-list"),
+    add: el("view-add"),
+    edit: el("view-edit"),
+    categories: el("view-categories"),
+    profile: el("view-profile")
+  };
+
+  Object.entries(views).forEach(([key, node]) => {
+    if (!node) return;
+    node.classList.toggle("hidden", key !== viewName);
+  });
+
+  const isFamily = scope === "family";
+  const backLbl = el("add-back-label");
+  if (backLbl) {
+    backLbl.textContent = isFamily ? "Lista Famiglia" : "Lista Personale";
+  }
+  const addSub = el("add-target-subtitle");
+  if (addSub) {
+    addSub.textContent = isFamily
+      ? "Verrà inserito nella Lista Famiglia"
+      : "Verrà inserito nella tua Lista Personale";
+  }
+
+  window.scrollTo({ top: 0, behavior: "instant" });
 }
 
 /* ==========================================================================
@@ -308,85 +342,6 @@ export function initHoldConfirmButton(buttonId, { duration = 1600, resetAfter = 
   });
 
   return { cancel, reset };
-}
-
-/* ==========================================================================
-   Pop-up Aggiungi Prodotto (solo smartphone < 640px)
-   ========================================================================== */
-
-export function setMobileComposerOpen(open) {
-  closeAppleMenu();
-  const dock = el("composer-dock");
-  if (!dock) return;
-  const card = dock.querySelector(".composer-sheet-card");
-  if (card) {
-    card.style.transform = "";
-    card.style.transition = "";
-  }
-  dock.classList.toggle("mobile-open", open);
-  const anySheetOpen = Boolean(document.querySelector(".sheet:not(.hidden)"));
-  document.body.classList.toggle("sheet-open", open || anySheetOpen);
-
-  if (open) {
-    triggerHaptic(8);
-    setTimeout(() => el("item-name-input")?.focus(), 80);
-  }
-}
-
-export function initMobileComposer() {
-  const openBtn = el("mobile-open-add-btn");
-  const closeBtn = el("mobile-close-add-btn");
-  const backdrop = el("composer-backdrop");
-  const dragZone = document.querySelector("[data-composer-drag]");
-  const dock = el("composer-dock");
-  const card = dock?.querySelector(".composer-sheet-card");
-
-  openBtn?.addEventListener("click", () => setMobileComposerOpen(true));
-  closeBtn?.addEventListener("click", () => setMobileComposerOpen(false));
-  backdrop?.addEventListener("click", () => setMobileComposerOpen(false));
-
-  if (dragZone && dock && card) {
-    let startY = 0;
-    let currentY = 0;
-    let dragging = false;
-
-    dragZone.addEventListener("pointerdown", (e) => {
-      if (e.target.closest("button")) return;
-      closeAppleMenu();
-      dragging = true;
-      startY = e.clientY;
-      card.style.transition = "none";
-      dragZone.setPointerCapture(e.pointerId);
-    });
-
-    dragZone.addEventListener("pointermove", (e) => {
-      if (!dragging) return;
-      const delta = e.clientY - startY;
-      currentY = delta < 0 ? (delta * 100 * 0.4) / (100 + 0.4 * Math.abs(delta)) : delta;
-      card.style.transform = `translate3d(0, ${currentY}px, 0)`;
-    });
-
-    const endDrag = (e) => {
-      if (!dragging) return;
-      dragging = false;
-      if (dragZone.hasPointerCapture(e.pointerId)) {
-        dragZone.releasePointerCapture(e.pointerId);
-      }
-      if (currentY > 110) {
-        card.style.transition = "transform 220ms cubic-bezier(0.32, 0.72, 0, 1)";
-        card.style.transform = "translate3d(0, 105%, 0)";
-        triggerHaptic(10);
-        setTimeout(() => setMobileComposerOpen(false), 210);
-      } else {
-        card.style.transition = "transform 300ms cubic-bezier(0.22, 1, 0.36, 1)";
-        card.style.transform = "translate3d(0, 0, 0)";
-      }
-      currentY = 0;
-    };
-
-    dragZone.addEventListener("pointerup", endDrag);
-    dragZone.addEventListener("pointercancel", endDrag);
-  }
 }
 
 /* ==========================================================================
@@ -637,143 +592,6 @@ export function initMeasureUnitSelects({
 }
 
 /* ==========================================================================
-   Gestione Sheet
-   ========================================================================== */
-
-export function setSheetState(sheetId, open) {
-  closeAppleMenu();
-  const sheet = el(sheetId);
-  if (!sheet) return;
-  const panel = sheet.querySelector(".sheet-panel");
-  const wasOpen = !sheet.classList.contains("hidden");
-
-  if (panel) {
-    panel.style.transform = "";
-    panel.style.transition = "";
-  }
-
-  sheet.classList.toggle("hidden", !open);
-
-  const anySheetOpen = Boolean(document.querySelector(".sheet:not(.hidden)"));
-  const composerOpen = el("composer-dock")?.classList.contains("mobile-open");
-  document.body.classList.toggle("sheet-open", anySheetOpen || Boolean(composerOpen));
-
-  if (open && !wasOpen) {
-    lastTrigger = document.activeElement;
-    triggerHaptic(8);
-    sheet.querySelector("input, button")?.focus();
-  } else if (!open && wasOpen && lastTrigger?.focus) {
-    lastTrigger.focus();
-  }
-}
-
-export function closeAllSheets() {
-  closeAppleMenu();
-  setMobileComposerOpen(false);
-  document.querySelectorAll(".sheet:not(.hidden)").forEach((s) => {
-    const panel = s.querySelector(".sheet-panel");
-    if (panel) {
-      panel.style.transform = "";
-      panel.style.transition = "";
-    }
-    s.classList.add("hidden");
-  });
-  document.body.classList.remove("sheet-open");
-}
-
-export function initSheetGestures() {
-  document.querySelectorAll("[data-sheet-drag]").forEach((zone) => {
-    const sheet = zone.closest(".sheet");
-    const panel = sheet?.querySelector(".sheet-panel");
-    if (!sheet || !panel) return;
-
-    let startY = 0;
-    let currentY = 0;
-    let lastY = 0;
-    let lastTime = 0;
-    let velocity = 0;
-    let dragging = false;
-
-    zone.addEventListener("pointerdown", (e) => {
-      if (e.target.closest("button")) return;
-      closeAppleMenu();
-      dragging = true;
-      startY = e.clientY;
-      lastY = startY;
-      lastTime = performance.now();
-      velocity = 0;
-      panel.style.transition = "none";
-      zone.setPointerCapture(e.pointerId);
-    });
-
-    zone.addEventListener("pointermove", (e) => {
-      if (!dragging) return;
-      const now = performance.now();
-      const dt = Math.max(now - lastTime, 1);
-      velocity = ((e.clientY - lastY) / dt) * 1000;
-      lastY = e.clientY;
-      lastTime = now;
-
-      const delta = e.clientY - startY;
-      if (delta < 0) {
-        const damped = (delta * 120 * 0.45) / (120 + 0.45 * Math.abs(delta));
-        currentY = damped;
-      } else {
-        currentY = delta;
-      }
-      panel.style.transform = `translate3d(0, ${currentY}px, 0)`;
-    });
-
-    const endDrag = (e) => {
-      if (!dragging) return;
-      dragging = false;
-      if (zone.hasPointerCapture(e.pointerId)) {
-        zone.releasePointerCapture(e.pointerId);
-      }
-
-      const d = 0.992;
-      const projected = currentY + (velocity / 1000) * (d / (1 - d));
-      const shouldClose = projected > 110 || currentY > 140;
-
-      if (shouldClose) {
-        panel.style.transition = "transform 220ms cubic-bezier(0.32, 0.72, 0, 1)";
-        panel.style.transform = "translate3d(0, 105%, 0)";
-        triggerHaptic(10);
-        setTimeout(() => setSheetState(sheet.id, false), 210);
-      } else {
-        panel.style.transition = "transform 320ms cubic-bezier(0.22, 1, 0.36, 1)";
-        panel.style.transform = "translate3d(0, 0, 0)";
-      }
-      currentY = 0;
-    };
-
-    zone.addEventListener("pointerup", endDrag);
-    zone.addEventListener("pointercancel", endDrag);
-  });
-}
-
-export function trapSheetFocus(event) {
-  const sheet = document.querySelector(".sheet:not(.hidden)");
-  if (!sheet || event.key !== "Tab") return;
-
-  const focusable = Array.from(
-    sheet.querySelectorAll('button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])')
-  ).filter((node) => !node.closest(".hidden"));
-
-  if (!focusable.length) return;
-  const first = focusable[0];
-  const last = focusable[focusable.length - 1];
-
-  if (event.shiftKey && document.activeElement === first) {
-    event.preventDefault();
-    last.focus();
-  } else if (!event.shiftKey && document.activeElement === last) {
-    event.preventDefault();
-    first.focus();
-  }
-}
-
-/* ==========================================================================
    Popolamento Categorie & Sottocategorie Isolate per Categoria
    ========================================================================== */
 
@@ -873,39 +691,43 @@ export function renderCategoryFilter(categories, selectedCat, items = [], onSele
   syncApplePicker("category-filter-select", filterOptions);
 }
 
-export function renderHeader(scope, profile, family) {
+export function renderHeader(activeTab, scope, profile, family, activeView = "list") {
   const isFamily = scope === "family";
+  const isProfileTab = activeTab === "profile";
   const shell = el("app-shell");
   shell.classList.toggle("scope-personal", !isFamily);
 
-  el("active-list-title").textContent = isFamily ? "Lista Famiglia" : "Lista Personale";
-
   const badge = el("scope-dot");
-  badge.innerHTML = isFamily ? FAMILY_ICON_SVG : PERSONAL_ICON_SVG;
+  if (isProfileTab) {
+    el("active-list-title").textContent = "Profilo";
+    badge.innerHTML = PROFILE_ICON_SVG;
+  } else {
+    el("active-list-title").textContent = isFamily ? "Lista Famiglia" : "Lista Personale";
+    badge.innerHTML = isFamily ? FAMILY_ICON_SVG : PERSONAL_ICON_SVG;
+  }
 
   const famLabel = family ? "Famiglia attiva" : "Nessuna famiglia collegata";
   el("member-badge").textContent = `${profile.displayName} · ${famLabel}`;
 
   document.querySelectorAll(".segmented").forEach((seg) => {
-    seg.dataset.active = isFamily ? "family" : "personal";
+    seg.dataset.tab = activeTab;
   });
 
-  document.querySelectorAll('.seg-btn[data-list="family"]').forEach((btn) => {
-    btn.classList.toggle("active", isFamily);
-    btn.setAttribute("aria-selected", String(isFamily));
-  });
-
-  document.querySelectorAll('.seg-btn[data-list="personal"]').forEach((btn) => {
-    btn.classList.toggle("active", !isFamily);
-    btn.setAttribute("aria-selected", String(!isFamily));
+  document.querySelectorAll(".seg-btn").forEach((btn) => {
+    const selected = btn.dataset.tab === activeTab;
+    btn.classList.toggle("active", selected);
+    btn.setAttribute("aria-selected", String(selected));
   });
 
   const needsFamily = isFamily && !family;
-  el("join-family-card").classList.toggle("hidden", !needsFamily);
-  el("composer-dock").classList.toggle("hidden", needsFamily);
-  el("mobile-add-bar")?.classList.toggle("hidden", needsFamily);
-  el("category-filter-section").classList.toggle("hidden", needsFamily);
-  el("manage-categories-btn").classList.toggle("hidden", !family);
+  el("join-family-card")?.classList.toggle("hidden", !needsFamily);
+  el("list-actions-bar")?.classList.toggle("hidden", needsFamily);
+  el("manage-categories-btn")?.classList.toggle("hidden", !family || !isFamily);
+
+  const quickAddBtn = el("desktop-quick-add-btn");
+  if (quickAddBtn) {
+    quickAddBtn.classList.toggle("hidden", isProfileTab || needsFamily || activeView === "add");
+  }
 
   el("display-name-input").value = profile.displayName || "";
 
@@ -1048,7 +870,10 @@ function buildRow(item, scope, categories, { onToggle, onEdit, onDelete }) {
   edit.className = "icon-btn icon-btn-edit";
   edit.setAttribute("aria-label", `Modifica ${item.name}`);
   edit.innerHTML = EDIT_SVG;
-  edit.addEventListener("click", () => onEdit(item));
+  edit.addEventListener("click", () => {
+    triggerHaptic(6);
+    onEdit(item);
+  });
 
   const del = document.createElement("button");
   del.type = "button";
@@ -1123,7 +948,10 @@ export function renderCategoryManager(categories, { onEditCat, onDeleteCat }) {
       editBtn.className = "icon-btn icon-btn-edit";
       editBtn.setAttribute("aria-label", `Modifica ${cat.label}`);
       editBtn.innerHTML = EDIT_SVG;
-      editBtn.addEventListener("click", () => onEditCat(cat));
+      editBtn.addEventListener("click", () => {
+        triggerHaptic(6);
+        onEditCat(cat);
+      });
 
       const delBtn = document.createElement("button");
       delBtn.type = "button";
