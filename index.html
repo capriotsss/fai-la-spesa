@@ -46,7 +46,13 @@
       <form id="email-auth-form" class="stack">
         <label class="field">
           <span>Nome utente <span class="muted">(mostrato sulla lista)</span></span>
-          <input id="signup-name-input" type="text" autocomplete="name" placeholder="Es. Mamma, Papà, Giulia" />
+          <input id="signup-name-input" type="text" list="family-name-suggestions" autocomplete="name" placeholder="Es. Antonio, Axel, Immacolata, Simone" />
+          <datalist id="family-name-suggestions">
+            <option value="Antonio"></option>
+            <option value="Axel"></option>
+            <option value="Immacolata"></option>
+            <option value="Simone"></option>
+          </datalist>
         </label>
         <label class="field">
           <span>Email</span>
@@ -69,9 +75,9 @@
   <div id="app-shell" class="app-shell scope-family hidden">
     <header class="topbar">
       <div class="topbar-inner">
-        <div class="row gap-sm align-center">
+        <div class="row gap-sm align-center topbar-brand">
           <span id="scope-dot" class="scope-badge" aria-hidden="true"></span>
-          <div>
+          <div class="topbar-brand-text">
             <h1 id="active-list-title" class="topbar-title">Lista Famiglia</h1>
             <p id="member-badge" class="topbar-subtitle"></p>
           </div>
@@ -87,7 +93,7 @@
           </button>
         </nav>
 
-        <button id="open-profile-btn" type="button" class="icon-btn icon-btn-surface" aria-label="Apri profilo e famiglia">
+        <button id="open-profile-btn" type="button" class="icon-btn icon-btn-surface topbar-profile-btn" aria-label="Apri profilo e famiglia">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="8" r="4" />
             <path d="M20 21a8 8 0 0 0-16 0" />
@@ -97,70 +103,83 @@
     </header>
 
     <div class="workspace">
-      <!-- Barra Aggiunta Rapida (Dock inferiore su smartphone, pannello laterale sticky su PC) -->
+      <!-- Barra Aggiunta Rapida:
+           - Su iPhone (< 640px): si apre come pop-up sheet dal pulsante inferiore "+ Aggiungi prodotto"
+           - Su Tablet/PC (>= 640px): pannello sempre visibile -->
       <aside id="composer-dock" class="composer-dock" aria-label="Nuovo articolo">
-        <form id="add-item-form" class="add-form" aria-label="Aggiungi prodotto">
-          <div class="composer-desktop-head">
-            <h2>Aggiungi prodotto</h2>
+        <div id="composer-backdrop" class="composer-backdrop" aria-hidden="true"></div>
+        <div class="composer-sheet-card">
+          <div class="composer-sheet-handle" data-composer-drag>
+            <div class="sheet-grabber" aria-hidden="true"></div>
+            <div class="row spread align-center composer-mobile-head">
+              <h2>Aggiungi prodotto</h2>
+              <button id="mobile-close-add-btn" type="button" class="btn btn-ghost btn-sm">Chiudi</button>
+            </div>
           </div>
 
-          <div class="add-row-main">
-            <input id="item-name-input" type="text" placeholder="Cosa serve? (es. Mozzarella)" autocomplete="off" enterkeyhint="done" required />
-            <button type="submit" class="btn btn-primary add-submit-btn" aria-label="Aggiungi alla lista">
-              <svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-              <span class="add-submit-label">Aggiungi</span>
-            </button>
-          </div>
-
-          <div class="add-row-meta">
-            <!-- Quantità 1: Numero pezzi intero con Stepper Apple -->
-            <div class="field meta-pieces">
-              <span class="micro-label">Pezzi</span>
-              <div class="apple-stepper" role="group" aria-label="Numero di pezzi">
-                <button type="button" class="stepper-btn" data-step="-1" data-target="item-count-input" aria-label="Diminuisci pezzi">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
-                </button>
-                <input id="item-count-input" class="stepper-value" type="number" inputmode="numeric" min="1" max="999" step="1" value="1" aria-label="Numero pezzi" />
-                <button type="button" class="stepper-btn" data-step="1" data-target="item-count-input" aria-label="Aumenta pezzi">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                </button>
-              </div>
+          <form id="add-item-form" class="add-form" aria-label="Aggiungi prodotto">
+            <div class="composer-desktop-head">
+              <h2>Aggiungi prodotto</h2>
             </div>
 
-            <!-- Categoria -->
-            <div class="field meta-cat">
-              <span class="micro-label">Categoria</span>
-              <select id="item-category-select" class="sr-only" tabindex="-1" aria-hidden="true"></select>
-              <div id="item-category-picker" class="apple-picker" data-for="item-category-select"></div>
+            <div class="add-row-main">
+              <input id="item-name-input" type="text" placeholder="Cosa serve? (es. Mozzarella)" autocomplete="off" enterkeyhint="done" required />
+              <button type="submit" class="btn btn-primary add-submit-btn" aria-label="Aggiungi alla lista">
+                <svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                <span class="add-submit-label">Aggiungi</span>
+              </button>
             </div>
 
-            <!-- Sottocategoria (dipendente dalla categoria selezionata) -->
-            <div class="field meta-sub">
-              <span class="micro-label">Sottocategoria</span>
-              <select id="item-subcategory-select" class="sr-only" tabindex="-1" aria-hidden="true"></select>
-              <div id="item-subcategory-picker" class="apple-picker" data-for="item-subcategory-select"></div>
-            </div>
-
-            <!-- Macro-categoria Peso / Volume con campi e unità separati -->
-            <div class="field meta-measure-macro">
-              <span class="micro-label">Peso / Volume</span>
-              <div class="measure-split-grid">
-                <div class="measure-pair" aria-label="Peso">
-                  <input id="item-weight-input" class="measure-input" type="number" inputmode="decimal" min="0" step="any" placeholder="Peso" aria-label="Valore peso" />
-                  <select id="item-weight-unit-select" class="sr-only" tabindex="-1" aria-hidden="true"></select>
-                  <div id="item-weight-unit-picker" class="apple-picker measure-unit-picker" data-for="item-weight-unit-select"></div>
-                </div>
-                <div class="measure-pair" aria-label="Volume">
-                  <input id="item-volume-input" class="measure-input" type="number" inputmode="decimal" min="0" step="any" placeholder="Volume" aria-label="Valore volume" />
-                  <select id="item-volume-unit-select" class="sr-only" tabindex="-1" aria-hidden="true"></select>
-                  <div id="item-volume-unit-picker" class="apple-picker measure-unit-picker" data-for="item-volume-unit-select"></div>
+            <div class="add-row-meta">
+              <!-- Quantità 1: Numero pezzi intero con Stepper Apple -->
+              <div class="field meta-pieces">
+                <span class="micro-label">Pezzi</span>
+                <div class="apple-stepper" role="group" aria-label="Numero di pezzi">
+                  <button type="button" class="stepper-btn" data-step="-1" data-target="item-count-input" aria-label="Diminuisci pezzi">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+                  </button>
+                  <input id="item-count-input" class="stepper-value" type="number" inputmode="numeric" min="1" max="999" step="1" value="1" aria-label="Numero pezzi" />
+                  <button type="button" class="stepper-btn" data-step="1" data-target="item-count-input" aria-label="Aumenta pezzi">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                  </button>
                 </div>
               </div>
+
+              <!-- Categoria -->
+              <div class="field meta-cat">
+                <span class="micro-label">Categoria</span>
+                <select id="item-category-select" class="sr-only" tabindex="-1" aria-hidden="true"></select>
+                <div id="item-category-picker" class="apple-picker" data-for="item-category-select"></div>
+              </div>
+
+              <!-- Sottocategoria (dipendente dalla categoria selezionata) -->
+              <div class="field meta-sub">
+                <span class="micro-label">Sottocategoria</span>
+                <select id="item-subcategory-select" class="sr-only" tabindex="-1" aria-hidden="true"></select>
+                <div id="item-subcategory-picker" class="apple-picker" data-for="item-subcategory-select"></div>
+              </div>
+
+              <!-- Macro-categoria Peso / Volume con campi e unità separati -->
+              <div class="field meta-measure-macro">
+                <span class="micro-label">Peso / Volume</span>
+                <div class="measure-split-grid">
+                  <div class="measure-pair" aria-label="Peso">
+                    <input id="item-weight-input" class="measure-input" type="number" inputmode="decimal" min="0" step="any" placeholder="Peso" aria-label="Valore peso" />
+                    <select id="item-weight-unit-select" class="sr-only" tabindex="-1" aria-hidden="true"></select>
+                    <div id="item-weight-unit-picker" class="apple-picker measure-unit-picker" data-for="item-weight-unit-select"></div>
+                  </div>
+                  <div class="measure-pair" aria-label="Volume">
+                    <input id="item-volume-input" class="measure-input" type="number" inputmode="decimal" min="0" step="any" placeholder="Volume" aria-label="Valore volume" />
+                    <select id="item-volume-unit-select" class="sr-only" tabindex="-1" aria-hidden="true"></select>
+                    <div id="item-volume-unit-picker" class="apple-picker measure-unit-picker" data-for="item-volume-unit-select"></div>
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
-        </form>
+          </form>
+        </div>
       </aside>
 
       <main id="main-content" class="container stack-lg">
@@ -225,6 +244,16 @@
       </main>
     </div>
 
+    <!-- Pulsante fisso inferiore solo su smartphone (< 640px) per aprire il pop-up di inserimento -->
+    <div id="mobile-add-bar" class="mobile-add-bar">
+      <button id="mobile-open-add-btn" type="button" class="btn btn-primary mobile-add-trigger">
+        <svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        <span>Aggiungi prodotto</span>
+      </button>
+    </div>
+
     <!-- ===== Pannello Profilo ===== -->
     <div id="profile-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="profile-heading">
       <div class="sheet-backdrop" data-close-sheet="profile-sheet"></div>
@@ -240,7 +269,7 @@
         <label class="field">
           <span>Il tuo nome visibile</span>
           <div class="row gap-sm">
-            <input id="display-name-input" type="text" placeholder="Es. Mamma, Papà, Giulia" class="flex-1" autocomplete="name" enterkeyhint="done" />
+            <input id="display-name-input" type="text" placeholder="Es. Antonio, Axel, Immacolata, Simone" class="flex-1" autocomplete="name" enterkeyhint="done" />
             <button id="save-name-btn" type="button" class="btn btn-secondary">Salva</button>
           </div>
         </label>

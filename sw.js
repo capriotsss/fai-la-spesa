@@ -1,4 +1,4 @@
-const CACHE_NAME = "spesa-famiglia-v11";
+const CACHE_NAME = "spesa-famiglia-v12";
 const STATIC_ASSETS = [
   "./",
   "./index.html",

@@ -282,7 +282,7 @@ a,
 
 @media (prefers-reduced-transparency: reduce) {
   .topbar,
-  .composer-dock,
+  .mobile-add-bar,
   .apple-menu {
     background: var(--surface);
     backdrop-filter: none;
@@ -294,9 +294,21 @@ a,
   max-width: 78rem;
   margin-inline: auto;
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-3);
+}
+
+.topbar-brand {
+  min-width: 0;
+}
+
+.topbar-brand-text {
+  min-width: 0;
+}
+
+.topbar-profile-btn {
+  justify-self: end;
 }
 
 .topbar-segmented {
@@ -312,9 +324,6 @@ a,
     margin-top: 0;
     width: 100%;
   }
-  #open-profile-btn {
-    justify-self: end;
-  }
 }
 
 .topbar-title {
@@ -323,12 +332,18 @@ a,
   line-height: 1.18;
   font-weight: 720;
   letter-spacing: -0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .topbar-subtitle {
   margin: 0.12rem 0 0;
   font-size: 0.82rem;
   color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .scope-badge {
@@ -408,7 +423,7 @@ a,
 
 .container {
   width: 100%;
-  padding: var(--space-3) var(--space-4) calc(15.5rem + env(safe-area-inset-bottom, 0px));
+  padding: var(--space-3) var(--space-4) calc(5.75rem + env(safe-area-inset-bottom, 0px));
 }
 
 .lists-columns {
@@ -692,7 +707,6 @@ input:focus {
   animation: menu-in 190ms var(--ease-spring) both;
 }
 
-/* Menu compatto quando abbinato al selettore unità di misura */
 .apple-menu.apple-menu--compact {
   padding: 4px;
   gap: 4px;
@@ -800,81 +814,114 @@ input:focus {
   }
 }
 
-/* ---------- 9. Composer Dock ---------- */
-.composer-dock {
+/* ---------- 9. Composer Dock: Pop-up Sheet su iPhone (< 640px) / Pannello su Tablet & Desktop ---------- */
+
+/* Barra inferiore compatta con pulsante "+ Aggiungi prodotto" (solo su smartphone < 640px) */
+.mobile-add-bar {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 25;
-  padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+  padding: var(--space-2) var(--space-4) calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
   background: var(--chrome);
   backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border-top: 1px solid var(--border-strong);
-  box-shadow: var(--shadow-dock);
+  border-top: 1px solid var(--border);
 }
 
-.composer-desktop-head {
-  display: none;
+.mobile-add-trigger {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 15px;
+  font-size: 0.98rem;
+  font-weight: 660;
 }
 
-.add-form {
-  display: grid;
-  gap: var(--space-2);
+@media (min-width: 640px) {
+  .mobile-add-bar {
+    display: none !important;
+  }
 }
 
-.add-row-main {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.add-row-main input {
-  flex: 1 1 auto;
-  min-width: 0;
-  background: var(--surface);
-}
-
-.add-submit-btn {
-  min-width: var(--tap);
-  padding-inline: 0.9rem;
-  flex-shrink: 0;
-}
-
-.add-submit-label {
-  display: none;
-}
-
-.add-row-meta {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: var(--space-2);
-}
-
-.meta-sub,
-.meta-measure-macro {
-  grid-column: 1 / -1;
-}
-
-@media (min-width: 640px) and (max-width: 899px) {
+/* Su smartphone (< 640px), il composer è un pop-up Bottom Sheet nascosto finché non si preme "Aggiungi prodotto" */
+@media (max-width: 639px) {
   .composer-dock {
-    position: static;
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    display: grid;
+    place-items: end center;
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  .composer-dock.mobile-open {
+    pointer-events: auto;
+    visibility: visible;
+  }
+
+  .composer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 12, 10, 0.45);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 0;
+    transition: opacity 220ms var(--ease-spring);
+  }
+
+  .composer-dock.mobile-open .composer-backdrop {
+    opacity: 1;
+  }
+
+  .composer-sheet-card {
+    position: relative;
+    z-index: 1;
     width: 100%;
-    padding: var(--space-4) var(--space-4) 0;
-    background: transparent;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    border-top: 0;
-    box-shadow: none;
+    max-height: 90dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-top-left-radius: var(--radius-lg);
+    border-top-right-radius: var(--radius-lg);
+    padding: var(--space-2) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+    box-shadow: var(--shadow-lg);
+    transform: translate3d(0, 105%, 0);
+    transition: transform 320ms var(--ease-drawer);
+    will-change: transform;
+  }
+
+  .composer-dock.mobile-open .composer-sheet-card {
+    transform: translate3d(0, 0, 0);
+  }
+
+  .composer-sheet-handle {
+    touch-action: none;
+    cursor: grab;
+    padding-top: var(--space-1);
+    margin-bottom: var(--space-3);
+  }
+
+  .composer-desktop-head {
+    display: none;
   }
 
   .add-form {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: var(--space-4);
-    box-shadow: var(--shadow-md);
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .add-row-main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .add-submit-btn {
+    width: 100%;
+    order: 2;
   }
 
   .add-submit-label {
@@ -882,11 +929,66 @@ input:focus {
   }
 
   .add-row-meta {
-    grid-template-columns: 0.85fr 1fr 1fr;
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: var(--space-2);
   }
 
-  .meta-sub {
-    grid-column: auto;
+  .meta-sub,
+  .meta-measure-macro {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Tablet / Desktop medio (640px - 899px) */
+@media (min-width: 640px) and (max-width: 899px) {
+  .composer-backdrop,
+  .composer-sheet-handle,
+  .composer-desktop-head {
+    display: none;
+  }
+
+  .composer-dock {
+    position: static;
+    width: 100%;
+    padding: var(--space-4) var(--space-4) 0;
+  }
+
+  .add-form {
+    display: grid;
+    gap: var(--space-2);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: var(--space-4);
+    box-shadow: var(--shadow-md);
+  }
+
+  .add-row-main {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .add-row-main input {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .add-submit-btn {
+    min-width: var(--tap);
+    padding-inline: 0.9rem;
+    flex-shrink: 0;
+  }
+
+  .add-submit-label {
+    display: inline;
+  }
+
+  .add-row-meta {
+    display: grid;
+    grid-template-columns: 0.85fr 1fr 1fr;
+    gap: var(--space-2);
   }
 
   .meta-measure-macro {
@@ -898,7 +1000,13 @@ input:focus {
   }
 }
 
+/* Desktop / PC (≥ 900px): Layout 2 Colonne con Sidebar Sticky */
 @media (min-width: 900px) {
+  .composer-backdrop,
+  .composer-sheet-handle {
+    display: none;
+  }
+
   .workspace {
     display: grid;
     grid-template-columns: minmax(21.5rem, 24rem) minmax(0, 1fr);
@@ -910,15 +1018,7 @@ input:focus {
   .composer-dock {
     position: sticky;
     top: calc(5.25rem + env(safe-area-inset-top, 0px));
-    left: auto;
-    right: auto;
-    bottom: auto;
     padding: 0;
-    background: transparent;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    border-top: 0;
-    box-shadow: none;
   }
 
   .composer-desktop-head {
@@ -929,6 +1029,7 @@ input:focus {
   }
 
   .add-form {
+    display: grid;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -938,8 +1039,10 @@ input:focus {
   }
 
   .add-row-main {
+    display: flex;
     flex-direction: column;
     align-items: stretch;
+    gap: var(--space-2);
   }
 
   .add-submit-btn {
@@ -951,13 +1054,9 @@ input:focus {
   }
 
   .add-row-meta {
+    display: grid;
     grid-template-columns: 1fr;
     gap: var(--space-3);
-  }
-
-  .meta-sub,
-  .meta-measure-macro {
-    grid-column: auto;
   }
 
   .container {
@@ -1578,7 +1677,8 @@ input:focus {
   .sheet-panel,
   .banner,
   .item-list > .item-row,
-  .apple-menu {
+  .apple-menu,
+  .composer-sheet-card {
     animation-name: fade-in;
   }
 }

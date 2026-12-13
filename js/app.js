@@ -37,6 +37,8 @@ import {
   closeAllSheets,
   trapSheetFocus,
   initSheetGestures,
+  initMobileComposer,
+  setMobileComposerOpen,
   initSteppers,
   initMeasureUnitSelects,
   triggerHaptic,
@@ -237,6 +239,7 @@ function bindEvents() {
   initSteppers();
   initMeasureUnitSelects();
   initSheetGestures();
+  initMobileComposer();
   populateCategorySelects("item-category-select", "item-subcategory-select", state.categories);
   bindCategorySelectorPair("item-category-select", "item-subcategory-select", () => state.categories);
   bindCategorySelectorPair("edit-item-category", "edit-item-subcategory", () => state.categories);
@@ -314,7 +317,13 @@ function bindEvents() {
       countEl.value = "1";
       weightEl.value = "";
       volumeEl.value = "";
-      nameEl.focus();
+
+      if (window.innerWidth < 640) {
+        setMobileComposerOpen(false);
+        showBanner("Prodotto aggiunto alla lista.");
+      } else {
+        nameEl.focus();
+      }
     } catch (err) {
       showBanner(err.message);
     }
