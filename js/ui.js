@@ -677,7 +677,7 @@ export function renderLists(items, scope, handlers) {
   if (todo.length === 0) {
     const empty = document.createElement("li");
     empty.className = "empty-state";
-    empty.textContent = "Nessun articolo da prendere. Tocca "Aggiungi prodotto" per iniziare.";
+    empty.textContent = 'Nessun articolo da prendere. Tocca "Aggiungi prodotto" per iniziare.';
     todoList.replaceChildren(empty);
   } else {
     todoList.replaceChildren(...todo.map((i) => buildRow(i, scope, handlers)));
