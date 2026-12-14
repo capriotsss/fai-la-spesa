@@ -28,34 +28,17 @@ function getItemDocRef(scope, uid, familyId, itemId) {
   return doc(db, "users", uid, "items", itemId);
 }
 
-export function normalizePositiveInt(raw) {
+function normalizePositiveInt(raw) {
   const parsed = parseInt(raw, 10);
   return Number.isFinite(parsed) && parsed >= 1 ? Math.min(999, parsed) : 1;
 }
 
-export function normalizeMeasure(raw) {
+function normalizeMeasure(raw) {
   const str = String(raw ?? "").trim().replace(",", ".");
   if (!str) return "";
   const num = parseFloat(str);
   if (!Number.isFinite(num) || num <= 0) return "";
   return String(num);
-}
-
-function normalizeItemPayload(payload) {
-  const name = String(payload?.name || "").trim();
-  if (!name) throw new Error("Inserisci il nome del prodotto.");
-
-  const weight = normalizeMeasure(payload?.weight);
-  const volume = normalizeMeasure(payload?.volume);
-
-  return {
-    name,
-    count: normalizePositiveInt(payload?.count),
-    weight,
-    weightUnit: weight ? String(payload?.weightUnit || "g").trim() : "",
-    volume,
-    volumeUnit: volume ? String(payload?.volumeUnit || "L").trim() : ""
-  };
 }
 
 export function subscribeItems(scope, uid, familyId, onItems, onError) {
@@ -74,24 +57,49 @@ export function subscribeItems(scope, uid, familyId, onItems, onError) {
 }
 
 export async function addListItem(scope, uid, familyId, displayName, payload) {
-  const data = normalizeItemPayload(payload);
+  const name = String(payload?.name || "").trim();
+  if (!name) throw new Error("Inserisci il nome del prodotto.");
+
+  const count = normalizePositiveInt(payload?.count);
+  const weight = normalizeMeasure(payload?.weight);
+  const weightUnit = weight ? String(payload?.weightUnit || "g").trim() : "";
+  const volume = normalizeMeasure(payload?.volume);
+  const volumeUnit = volume ? String(payload?.volumeUnit || "L").trim() : "";
+
   const colRef = getItemsCollectionRef(scope, uid, familyId);
-  const docRef = await addDoc(colRef, {
-    ...data,
+  await addDoc(colRef, {
+    name,
+    count,
+    weight,
+    weightUnit,
+    volume,
+    volumeUnit,
     checked: false,
     addedBy: scope === "family" ? (displayName || "Membro") : "",
     addedByUid: uid,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
   });
-  return docRef.id;
 }
 
 export async function updateListItem(scope, uid, familyId, itemId, payload) {
-  const data = normalizeItemPayload(payload);
+  const name = String(payload?.name || "").trim();
+  if (!name) throw new Error("Inserisci il nome del prodotto.");
+
+  const count = normalizePositiveInt(payload?.count);
+  const weight = normalizeMeasure(payload?.weight);
+  const weightUnit = weight ? String(payload?.weightUnit || "g").trim() : "";
+  const volume = normalizeMeasure(payload?.volume);
+  const volumeUnit = volume ? String(payload?.volumeUnit || "L").trim() : "";
+
   const ref = getItemDocRef(scope, uid, familyId, itemId);
   await updateDoc(ref, {
-    ...data,
+    name,
+    count,
+    weight,
+    weightUnit,
+    volume,
+    volumeUnit,
     updatedAt: serverTimestamp()
   });
 }

@@ -15,13 +15,30 @@ import {
 function generateInviteCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const bytes = new Uint8Array(4);
-  crypto.getRandomValues(bytes);
-  const suffix = Array.from(bytes, (b) => chars[b % chars.length]).join("");
+  if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < 4; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  let suffix = "";
+  for (let i = 0; i < 4; i++) {
+    suffix += chars[bytes[i] % chars.length];
+  }
   return `CASA-${suffix}`;
 }
 
+async function generateUniqueInviteCode() {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const candidate = generateInviteCode();
+    const q = query(collection(db, "families"), where("inviteCode", "==", candidate), limit(1));
+    const snap = await getDocs(q);
+    if (snap.empty) return candidate;
+  }
+  throw new Error("Impossibile generare un codice invito univoco. Riprova.");
+}
+
 export async function createFamilyGroup(uid, displayName) {
-  const inviteCode = generateInviteCode();
+  const inviteCode = await generateUniqueInviteCode();
   const familyRef = await addDoc(collection(db, "families"), {
     name: `Famiglia di ${displayName || "Casa"}`,
     inviteCode,
@@ -73,7 +90,7 @@ export async function getFamily(familyId) {
 }
 
 export async function regenerateInviteCode(familyId) {
-  const nextCode = generateInviteCode();
+  const nextCode = await generateUniqueInviteCode();
   await updateDoc(doc(db, "families", familyId), {
     inviteCode: nextCode,
     updatedAt: serverTimestamp()

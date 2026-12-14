@@ -25,14 +25,16 @@ import {
   clearCheckedItems
 } from "./lists.js";
 import {
+  WEIGHT_UNITS,
+  VOLUME_UNITS,
   showBanner,
-  ensureAppleTouchIcon,
   setAuthMode,
   setAuthVisible,
   setActivePageView,
   initHoldConfirmButton,
   initSteppers,
   initMeasureUnitSelects,
+  setMeasurePickerValue,
   triggerHaptic,
   renderHeader,
   renderNotificationsControl,
@@ -52,7 +54,6 @@ let state = {
   personalItems: [],
   knownFamilyIds: null,
   knownPersonalIds: null,
-  localAddedIds: new Set(),
   editingItemId: null,
   pendingName: "",
   isDeletingAccount: false,
@@ -108,8 +109,8 @@ async function sendItemAddedNotification(targetScope, item) {
 
   const options = {
     body,
-    icon: "./icons/app-icon.svg",
-    badge: "./icons/app-icon.svg",
+    icon: "./icons/icon-192.png",
+    badge: "./icons/icon-192.png",
     tag: `new-item-${targetScope}-${item.id}`,
     renotify: true
   };
@@ -141,10 +142,12 @@ function handleIncomingItems(targetScope, items) {
     const nextKnown = new Set();
     for (const item of items) {
       nextKnown.add(item.id);
-      if (!prevKnown.has(item.id) && !item.checked && !state.localAddedIds.has(item.id)) {
-        sendItemAddedNotification(targetScope, item);
+      if (!prevKnown.has(item.id) && !item.checked) {
+        const isOwnAction = Boolean(item.addedByUid && item.addedByUid === state.user?.uid);
+        if (!isOwnAction) {
+          sendItemAddedNotification(targetScope, item);
+        }
       }
-      state.localAddedIds.delete(item.id);
     }
     state[knownKey] = nextKnown;
   }
@@ -210,12 +213,8 @@ function openEditItemView(item) {
   document.getElementById("edit-item-weight").value = item.weight || "";
   document.getElementById("edit-item-volume").value = item.volume || "";
 
-  initMeasureUnitSelects({
-    addWeightUnit: document.getElementById("item-weight-unit-select").value,
-    addVolumeUnit: document.getElementById("item-volume-unit-select").value,
-    editWeightUnit: item.weightUnit || "g",
-    editVolumeUnit: item.volumeUnit || "L"
-  });
+  setMeasurePickerValue("edit-item-weight-unit", WEIGHT_UNITS, item.weightUnit || "g");
+  setMeasurePickerValue("edit-item-volume-unit", VOLUME_UNITS, item.volumeUnit || "L");
 
   navigateToView("edit");
   setTimeout(() => document.getElementById("edit-item-name")?.focus(), 40);
@@ -309,7 +308,6 @@ async function syncSession(user) {
     state.personalItems = [];
     state.knownFamilyIds = null;
     state.knownPersonalIds = null;
-    state.localAddedIds = new Set();
     state.isDeletingAccount = false;
     deleteAccountHoldCtrl?.reset();
     setAuthVisible(true);
@@ -333,7 +331,6 @@ async function syncSession(user) {
 }
 
 function bindEvents() {
-  ensureAppleTouchIcon();
   initSteppers();
   initMeasureUnitSelects();
 
@@ -470,7 +467,7 @@ function bindEvents() {
     const volumeUnitEl = document.getElementById("item-volume-unit-select");
 
     try {
-      const createdId = await addListItem(
+      await addListItem(
         state.scope,
         state.user.uid,
         state.family?.id,
@@ -484,7 +481,6 @@ function bindEvents() {
           volumeUnit: volumeUnitEl.value
         }
       );
-      if (createdId) state.localAddedIds.add(createdId);
       triggerHaptic(10);
       nameEl.value = "";
       countEl.value = "1";

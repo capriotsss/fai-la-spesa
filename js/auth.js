@@ -123,11 +123,13 @@ export async function deleteAccount(user, familyId) {
   if (!user) return;
   const uid = user.uid;
 
-  // Verifica prima i permessi di eliminazione Auth (può lanciare auth/requires-recent-login)
+  // Verifica prima che la sessione sia abbastanza recente per eliminare l'utente Auth
+  // evitando di distruggere il profilo Firestore se deleteUser fallisce con requires-recent-login.
+  const personalItemsSnap = await getDocs(collection(db, "users", uid, "items"));
+
   await deleteUser(user);
 
-  const personalItemsSnap = await getDocs(collection(db, "users", uid, "items")).catch(() => null);
-  if (personalItemsSnap && !personalItemsSnap.empty) {
+  if (!personalItemsSnap.empty) {
     const batch = writeBatch(db);
     personalItemsSnap.forEach((d) => batch.delete(d.ref));
     await batch.commit().catch(() => {});

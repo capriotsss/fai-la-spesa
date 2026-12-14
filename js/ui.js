@@ -1,5 +1,3 @@
-import { normalizePositiveInt } from "./lists.js";
-
 const el = (id) => document.getElementById(id);
 
 export const WEIGHT_UNITS = [
@@ -41,59 +39,6 @@ export function showBanner(message, durationMs = 2800) {
   banner.classList.remove("hidden");
   clearTimeout(bannerTimer);
   bannerTimer = setTimeout(() => banner.classList.add("hidden"), durationMs);
-}
-
-export function ensureAppleTouchIcon() {
-  const link = el("apple-touch-icon-link");
-  if (!link) return;
-
-  const canvas = document.createElement("canvas");
-  canvas.width = 180;
-  canvas.height = 180;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-
-  const grad = ctx.createLinearGradient(0, 0, 180, 180);
-  grad.addColorStop(0, "#229965");
-  grad.addColorStop(1, "#135d3c");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 180, 180);
-
-  const s = 180 / 64;
-  ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = 3.8 * s;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-
-  ctx.beginPath();
-  ctx.moveTo(15 * s, 19 * s);
-  ctx.lineTo(20.5 * s, 19 * s);
-  ctx.lineTo(25.3 * s, 40.5 * s);
-  ctx.quadraticCurveTo(25.8 * s, 42.45 * s, 27.74 * s, 42.45 * s);
-  ctx.lineTo(45.14 * s, 42.45 * s);
-  ctx.quadraticCurveTo(47.0 * s, 42.45 * s, 47.55 * s, 40.6 * s);
-  ctx.lineTo(51 * s, 26 * s);
-  ctx.lineTo(22.5 * s, 26 * s);
-  ctx.stroke();
-
-  ctx.fillStyle = "#ffffff";
-  ctx.beginPath();
-  ctx.arc(28 * s, 49.5 * s, 3.2 * s, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(44 * s, 49.5 * s, 3.2 * s, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.strokeStyle = "#a7f3d0";
-  ctx.lineWidth = 3.2 * s;
-  ctx.beginPath();
-  ctx.moveTo(32 * s, 33.5 * s);
-  ctx.lineTo(35.2 * s, 36.7 * s);
-  ctx.lineTo(41.5 * s, 30 * s);
-  ctx.stroke();
-
-  const dataUrl = canvas.toDataURL("image/png");
-  if (dataUrl) link.href = dataUrl;
 }
 
 export function setAuthMode(mode = "login") {
@@ -321,14 +266,16 @@ export function initSteppers() {
       const min = parseInt(input.min, 10) || 1;
       const max = parseInt(input.max, 10) || 999;
       const current = parseInt(input.value, 10) || 1;
-      input.value = String(Math.max(min, Math.min(max, current + step)));
+      const next = Math.max(min, Math.min(max, current + step));
+      input.value = String(next);
       triggerHaptic(6);
     });
   });
 
   document.querySelectorAll(".stepper-value").forEach((input) => {
     input.addEventListener("blur", () => {
-      input.value = String(normalizePositiveInt(input.value));
+      const val = parseInt(input.value, 10);
+      input.value = String(Number.isFinite(val) && val >= 1 ? Math.min(999, val) : 1);
     });
   });
 }
@@ -504,6 +451,13 @@ export function syncApplePicker(selectId, options) {
 
   trigger.replaceChildren(main);
   trigger.insertAdjacentHTML("beforeend", CHEVRON_UPDOWN_SVG);
+}
+
+export function setMeasurePickerValue(selectId, options, value) {
+  const sel = el(selectId);
+  if (!sel) return;
+  sel.value = options.some((o) => o.value === value) ? value : options[0].value;
+  syncApplePicker(selectId, options);
 }
 
 export function initMeasureUnitSelects({
@@ -723,7 +677,7 @@ export function renderLists(items, scope, handlers) {
   if (todo.length === 0) {
     const empty = document.createElement("li");
     empty.className = "empty-state";
-    empty.textContent = "Nessun articolo da prendere. Tocca \"Aggiungi prodotto\" per iniziare.";
+    empty.textContent = "Nessun articolo da prendere. Tocca "Aggiungi prodotto" per iniziare.";
     todoList.replaceChildren(empty);
   } else {
     todoList.replaceChildren(...todo.map((i) => buildRow(i, scope, handlers)));
