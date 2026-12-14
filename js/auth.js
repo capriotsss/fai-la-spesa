@@ -10,7 +10,11 @@ import {
   updateProfile,
   signOut,
   deleteUser,
-  onAuthStateChanged
+  onAuthStateChanged,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
+  reauthenticateWithRedirect
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   doc,
@@ -49,6 +53,18 @@ export async function loginWithGoogle() {
 
 export async function completeGoogleRedirect() {
   await getRedirectResult(auth);
+
+  const user = auth.currentUser;
+  if (!user || sessionStorage.getItem("reauthForDelete") !== "1") return null;
+
+  // Siamo tornati dal login Google fatto per confermare l'eliminazione
+  sessionStorage.removeItem("reauthForDelete");
+
+  const userSnap = await getDoc(doc(db, "users", user.uid));
+  const familyId = userSnap.exists() ? userSnap.data().familyId : null;
+
+  await deleteAccount(user, familyId, "", { skipReauth: true });
+  return "deleted";
 }
 
 export async function loginEmail(email, password) {
@@ -119,20 +135,37 @@ export async function updateDisplayName(uid, newName) {
   }
 }
 
-export async function deleteAccount(user, familyId) {
+export async function reauthenticateUser(user, password) {
+  const providerId = user.providerData[0]?.providerId;
+
+  if (providerId === "google.com") {
+    await reauthenticateWithPopup(user, googleProvider);
+    return;
+  }
+
+  if (providerId === "password") {
+    if (!password) throw new Error("Inserisci la password per confermare.");
+    const cred = EmailAuthProvider.credential(user.email, password);
+    await reauthenticateWithCredential(user, cred);
+    return;
+  }
+
+  throw new Error("Metodo di accesso non supportato per la riautenticazione.");
+}
+
+export async function deleteAccount(user, familyId, password = "") {
   if (!user) return;
   const uid = user.uid;
 
-  // Verifica prima che la sessione sia abbastanza recente per eliminare l'utente Auth
-  // evitando di distruggere il profilo Firestore se deleteUser fallisce con requires-recent-login.
+  // 1. Riconferma l'identità (popup Google o password)
+  await reauthenticateUser(user, password);
+
+  // 2. Pulizia dei dati mentre sei ancora autenticato
   const personalItemsSnap = await getDocs(collection(db, "users", uid, "items"));
-
-  await deleteUser(user);
-
   if (!personalItemsSnap.empty) {
     const batch = writeBatch(db);
     personalItemsSnap.forEach((d) => batch.delete(d.ref));
-    await batch.commit().catch(() => {});
+    await batch.commit();
   }
 
   if (familyId) {
@@ -143,4 +176,7 @@ export async function deleteAccount(user, familyId) {
   }
 
   await deleteDoc(doc(db, "users", uid)).catch(() => {});
+
+  // 3. Ultimo passo: eliminare l'account Auth
+  await deleteUser(user);
 }

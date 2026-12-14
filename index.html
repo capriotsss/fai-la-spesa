@@ -421,6 +421,15 @@
             <button id="regenerate-code-btn" type="button" class="btn btn-secondary">Rigenera codice</button>
           </div>
 
+          <div id="profile-join-family-card" class="code-box stack-sm">
+            <span class="micro-label">Cambia famiglia</span>
+            <p class="muted small-reset">Inserisci il codice di un'altra famiglia. Uscirai da quella attuale.</p>
+            <form id="profile-join-family-form" class="row gap-sm wrap">
+              <input id="profile-join-code-input" type="text" placeholder="CASA-XXXXXXXX" autocapitalize="characters" autocomplete="off" class="flex-1" required />
+              <button type="submit" class="btn btn-primary">Entra</button>
+            </form>
+          </div>
+
           <div id="notifications-box" class="code-box stack-sm">
             <span class="micro-label">Notifiche aggiunta prodotti</span>
             <div class="row spread align-center gap-sm">
@@ -431,6 +440,12 @@
 
           <hr class="sep" />
           <button id="sign-out-btn" type="button" class="btn btn-secondary">Esci dall'account</button>
+
+          <div id="delete-password-box" class="code-box stack-sm">
+            <span class="micro-label">Conferma password per eliminare</span>
+            <input id="delete-confirm-password-input" type="password" autocomplete="current-password" placeholder="Password (solo account email)" />
+            <p class="muted small-reset">Con account Google ti verrà chiesto di accedere di nuovo.</p>
+          </div>
 
           <button id="delete-account-btn" type="button" class="hold-confirm-btn" data-status="idle" aria-busy="false" aria-describedby="delete-account-hint">
             <span class="hold-confirm-layer hold-confirm-idle">

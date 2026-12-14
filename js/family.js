@@ -9,6 +9,7 @@ import {
   limit,
   addDoc,
   updateDoc,
+  arrayRemove,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
@@ -64,6 +65,8 @@ export async function joinFamilyByCode(uid, rawCode) {
   const famDoc = snap.docs[0];
   const data = famDoc.data();
   const members = Array.isArray(data.members) ? data.members : [];
+
+  // 1. Entra nella nuova famiglia
   if (!members.includes(uid)) {
     await updateDoc(doc(db, "families", famDoc.id), {
       members: [...members, uid],
@@ -71,10 +74,23 @@ export async function joinFamilyByCode(uid, rawCode) {
     });
   }
 
+  // 2. Leggi la famiglia precedente
+  const userSnap = await getDoc(doc(db, "users", uid));
+  const oldFamilyId = userSnap.exists() ? userSnap.data().familyId : null;
+
+  // 3. Aggiorna il profilo con la nuova famiglia
   await updateDoc(doc(db, "users", uid), {
     familyId: famDoc.id,
     updatedAt: serverTimestamp()
   });
+
+  // 4. Esci dalla vecchia famiglia (se diversa)
+  if (oldFamilyId && oldFamilyId !== famDoc.id) {
+    await updateDoc(doc(db, "families", oldFamilyId), {
+      members: arrayRemove(uid),
+      updatedAt: serverTimestamp()
+    }).catch(() => {});
+  }
 
   return { id: famDoc.id, ...data };
 }

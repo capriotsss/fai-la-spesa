@@ -293,6 +293,12 @@ function resubscribeAllLists() {
   }
 }
 
+function resetAuthForms() {
+  ["email-auth-form", "email-signup-form", "password-reset-form"].forEach((id) => {
+    document.getElementById(id)?.reset();
+  });
+}
+
 async function syncSession(user) {
   clearItemSubscriptions();
 
@@ -310,6 +316,7 @@ async function syncSession(user) {
     state.knownPersonalIds = null;
     state.isDeletingAccount = false;
     deleteAccountHoldCtrl?.reset();
+    resetAuthForms();
     setAuthVisible(true);
     if (wasDeleting) {
       showBanner("Account eliminato.");
@@ -540,6 +547,21 @@ function bindEvents() {
       showBanner(err.message);
     }
   });
+  
+  document.getElementById("profile-join-family-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const input = document.getElementById("profile-join-code-input");
+    try {
+      const fam = await joinFamilyByCode(state.user.uid, input.value);
+      state.profile.familyId = fam.id;
+      state.family = fam;
+      input.value = "";
+      resubscribeAllLists();
+      showBanner("Cambiata famiglia.");
+    } catch (err) {
+      showBanner(err.message);
+    }
+  });
 
   document.getElementById("create-family-btn").addEventListener("click", async () => {
     if (state.profile?.familyId) {
@@ -626,17 +648,19 @@ function bindEvents() {
       clearItemSubscriptions();
 
       try {
-        await deleteAccount(state.user, state.profile?.familyId);
+        const pwd = document.getElementById("delete-confirm-password-input")?.value || "";
+        await deleteAccount(state.user, state.profile?.familyId, pwd);
         deleteAccountHoldCtrl?.reset();
         showBanner("Account eliminato.");
       } catch (err) {
         state.isDeletingAccount = false;
+        document.getElementById("delete-confirm-password-input").value = "";
         deleteAccountHoldCtrl?.reset();
         resubscribeAllLists();
         if (err.code === "auth/requires-recent-login") {
           showBanner("Per sicurezza rifai l'accesso, poi riprova a eliminare l'account.");
         } else {
-          showBanner(err.message || "Errore durante l'eliminazione dell'account.");
+          showBanner(formatFirebaseAuthError(err, "Errore durante l'eliminazione dell'account."));
         }
       }
     }
@@ -650,5 +674,4 @@ if ("serviceWorker" in navigator) {
 }
 
 bindEvents();
-completeGoogleRedirect().catch((err) => showBanner(err.message));
 watchAuth(syncSession);
