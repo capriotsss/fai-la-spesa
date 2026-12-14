@@ -389,8 +389,10 @@ function bindEvents() {
     const nameVal = document.getElementById("signup-name-input").value.trim();
     const email = document.getElementById("signup-email-input").value.trim();
     const pass = document.getElementById("signup-password-input").value;
+    const passConfirm = document.getElementById("signup-password-confirm-input").value;
     if (!nameVal) return showBanner("Inserisci il nome utente.");
     if (!email || pass.length < 6) return showBanner("Inserisci email valida e password (min. 6 caratteri).");
+    if (pass !== passConfirm) return showBanner("Le password non coincidono.");
     state.pendingName = nameVal;
     registerEmail(email, pass, nameVal).catch((err) => {
       state.pendingName = "";
