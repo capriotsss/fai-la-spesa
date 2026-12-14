@@ -14,14 +14,10 @@ import {
 
 function generateInviteCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const bytes = new Uint8Array(4);
-  if (typeof crypto !== "undefined" && crypto.getRandomValues) {
-    crypto.getRandomValues(bytes);
-  } else {
-    for (let i = 0; i < 4; i++) bytes[i] = Math.floor(Math.random() * 256);
-  }
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
   let suffix = "";
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 8; i++) {
     suffix += chars[bytes[i] % chars.length];
   }
   return `CASA-${suffix}`;
