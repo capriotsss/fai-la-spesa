@@ -1,4 +1,4 @@
-const CACHE_NAME = "failaspesa-v2026-12-14-audit-fixes";
+const CACHE_NAME = "failaspesa-v2026-12-15-invite8";
 const ASSETS = [
   "./",
   "./index.html",
