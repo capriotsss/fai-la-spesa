@@ -8,5 +8,5 @@ Web app statica (PWA) con HTML5, CSS3, ES6+ e Firebase (Auth + Firestore) per co
 3. Crea un database **Cloud Firestore** e incolla le regole di `firestore.rules`.
 4. Copia la configurazione web in `js/firebase-config.js` (mantenendo gli export `app`, `auth` e `db`).
 5. Pubblica il repository su **GitHub** e attiva **GitHub Pages** (`Settings -> Pages`).
-6. Aggiungi il dominio `*.github.io` (e `localhost` per test locali) in **Firebase Console -> Authentication -> Settings -> Authorized domains**.
+6. Aggiungi il dominio `*.workers.dev` (e `localhost` per test locali) in **Firebase Console -> Authentication -> Settings -> Authorized domains**.
 7. Condividi il link GitHub Pages e il codice invito famiglia ai membri.

@@ -1,4 +1,4 @@
-const CACHE_NAME = "failaspesa-v2026-12-15-invite8";
+const CACHE_NAME = "failaspesa-v2026-12-16-cloudflare";
 const ASSETS = [
   "./",
   "./index.html",
